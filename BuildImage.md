@@ -31,4 +31,4 @@ Hướng dẫn
 3. Việc DevOps làm trên VPS
 4. Start
 
-Tạo superuser docker compose exec web python manage.py createsuperuser
+Tạo superuser **docker compose exec web python manage.py createsuperuser**
