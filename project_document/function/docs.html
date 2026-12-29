@@ -484,9 +484,12 @@ td:first-child { white-space: nowrap; }
 </table></div>
 <h3 id="page-home--bố-cục-cho-nhóm-nội-bộ">Bố cục cho nhóm nội bộ</h3>
 <ul>
-<li>Trên cùng là tổng quan báo cáo đã công bố chưa đóng theo mức độ, kèm số báo cáo quá hạn.</li>
-<li>Bên dưới theo thứ tự: <strong>Quá hạn</strong>, <strong>Chờ retest</strong>, <strong>Nháp gần đây</strong>, <strong>Engagement đang diễn ra</strong> (DEC-30). Mỗi danh sách hiện tối đa 6 mục, có liên kết &quot;Tất cả&quot; tới danh sách đầy đủ; Quá hạn mở <a href="#page-search">Tìm kiếm</a> với bộ lọc quá hạn.</li>
-<li>Báo cáo trong mỗi danh sách sắp theo mức độ giảm dần. Quá hạn và Chờ retest: cùng mức thì hạn gần hơn trước. Nháp gần đây: 6 bản nháp cập nhật mới nhất, hiển thị theo mức độ.</li>
+<li>Trên cùng có hai tổng quan đặt cạnh nhau (màn hình hẹp thì xếp chồng). Bên trái là <strong>Lỗ hổng đang trong đợt kiểm thử</strong>: số báo cáo theo mức độ thuộc các engagement đang hoạt động và đang diễn ra, ở mọi trạng thái kể cả nháp và đã đóng, kèm số quá hạn trong các đợt đó. Engagement chưa có ngày kết thúc được tính là đang diễn ra.</li>
+<li>Bên phải là <strong>Lỗ hổng chưa đóng</strong>: số báo cáo theo mức độ có trạng thái khác Fixed và Won't fix, kể cả nháp, của mọi engagement, kèm số quá hạn.</li>
+<li>Mỗi con số trong hai tổng quan mở <a href="#page-vulnerabilities">Vulnerabilities</a> với đúng bộ lọc đó.</li>
+<li>Bên dưới theo thứ tự: <strong>Quá hạn</strong>, <strong>Chờ retest</strong>, <strong>Critical + High</strong>, <strong>Engagement đang diễn ra</strong> (DEC-30). Mỗi danh sách hiện tối đa 6 mục, có liên kết &quot;Tất cả&quot; tới danh sách đầy đủ; Quá hạn mở <a href="#page-search">Tìm kiếm</a> với bộ lọc quá hạn.</li>
+<li><strong>Critical + High</strong> gồm báo cáo hai mức này chưa đóng, kể cả nháp, của mọi engagement. Bản nháp khác tìm ở <a href="#page-vulnerabilities">Vulnerabilities</a> với trạng thái Draft.</li>
+<li>Báo cáo trong mỗi danh sách sắp theo mức độ giảm dần, cùng mức thì hạn gần hơn trước, chưa có hạn xếp sau.</li>
 </ul>
 <h3 id="page-home--engagements-cho-nhóm-nội-bộ">Engagements cho nhóm nội bộ</h3>
 <ul>
@@ -495,6 +498,7 @@ td:first-child { white-space: nowrap; }
 </ul>
 <h3 id="page-home--công-việc-của-developer">Công việc của Developer</h3>
 <ul>
+<li>Tổng quan <strong>Lỗ hổng chưa đóng</strong> đếm theo mức độ các báo cáo đã công bố, chưa đóng, kèm số quá hạn. Mỗi con số mở <a href="#page-vulnerabilities">Vulnerabilities</a> với <strong>Chỉ chưa đóng</strong>.</li>
 <li>Danh sách applications hiển thị mã, tên và liên kết vào chi tiết. Báo cáo gần đây và báo cáo được giao hiển thị mã, tiêu đề, application, mức độ, trạng thái và hạn nếu có. Các mục dẫn đến <a href="#page-vulnerability-details">Chi tiết Vulnerability</a> hoặc <a href="#page-search">Tìm kiếm</a> với bộ lọc đã chọn.</li>
 <li>Cả hai danh sách báo cáo sắp theo mức độ giảm dần (DEC-30). Được giao cho tôi: cùng mức thì hạn gần hơn trước. Cập nhật gần đây: 8 báo cáo cập nhật mới nhất, hiển thị theo mức độ.</li>
 <li>Nếu tài khoản chưa được cấp quyền trên application nào, hiển thị trạng thái trống và hướng dẫn liên hệ Admin. Nếu đã có quyền nhưng chưa có báo cáo phù hợp, hiển thị trạng thái trống cho từng danh sách.</li>
@@ -565,6 +569,7 @@ td:first-child { white-space: nowrap; }
 </table></div>
 <ul>
 <li>Cho phép chọn loại kết quả, tìm bằng từ khóa hoặc lọc khi từ khóa trống, đặt lại bộ lọc, sắp xếp và phân trang. Vulnerability mặc định sắp theo mức độ giảm dần (DEC-14). Ưu tiên mã khớp chính xác khi có từ khóa. Lưu lựa chọn trong URL và kiểm tra quyền theo tài khoản đang mở liên kết.</li>
+<li>Vulnerability có ô <strong>Chỉ chưa đóng</strong> và các lựa chọn gộp như <a href="#page-vulnerabilities">Vulnerabilities</a>: <strong>Critical + High</strong> và engagement <strong>Đang diễn ra</strong> đối với nhóm nội bộ.</li>
 <li>Bộ lọc thời gian tìm engagement có thời gian giao với khoảng đã chọn. Engagement chưa có ngày kết thúc được tính là chưa kết thúc.</li>
 <li>Quá hạn nghĩa là có <code>due_date</code> nhỏ hơn thời điểm hiện tại và đang ở <code>new</code>, <code>in_progress</code> hoặc <code>in_review</code>. Báo cáo chưa đặt hạn, nháp và báo cáo đã đóng không được tính quá hạn.</li>
 <li>MVP giới hạn tìm kiếm bằng các trường trong bảng. Phạm vi kiểm thử, chi tiết kỹ thuật, nội dung bình luận và nội dung tệp không tham gia kết quả hoặc gợi ý.</li>
@@ -582,7 +587,7 @@ td:first-child { white-space: nowrap; }
 <li>Admin thấy báo cáo của mọi application đang hoạt động. Lead và Pentester thấy báo cáo của application có membership, gồm cả bản nháp.</li>
 <li>Developer chỉ thấy báo cáo đã công bố trong application đang hoạt động mà họ có membership.</li>
 <li>Danh sách mặc định sắp theo mức độ giảm dần (Critical trước), cùng mức thì cập nhật sau đứng trước. Có thể đổi sang cập nhật gần nhất, hạn xử lý, trạng thái hoặc mã báo cáo (DEC-14).</li>
-<li>Lọc theo application, trạng thái và mức độ. Trang giữ lựa chọn trong URL và hiển thị lại các giá trị đã chọn, kể cả khi bộ lọc không có kết quả. Tra cứu theo mã, tiêu đề và các tiêu chí khác ở <a href="#page-search">Tìm kiếm</a>. Khi mở chi tiết, backend kiểm tra lại quyền và trạng thái của application.</li>
+<li>Lọc theo application, trạng thái và mức độ. Đánh dấu <strong>Chỉ chưa đóng</strong> để chỉ xem báo cáo có trạng thái khác Fixed và Won't fix. Có các lựa chọn gộp: mức độ <strong>Critical + High</strong> và, với nhóm nội bộ, engagement <strong>Đang diễn ra</strong> (DEC-14); <a href="#page-home">Trang chủ</a> dùng chúng để mở danh sách đầy đủ. Trang giữ lựa chọn trong URL và hiển thị lại các giá trị đã chọn, kể cả khi bộ lọc không có kết quả. Tra cứu theo mã, tiêu đề và các tiêu chí khác ở <a href="#page-search">Tìm kiếm</a>. Khi mở chi tiết, backend kiểm tra lại quyền và trạng thái của application.</li>
 <li>Admin, Lead và Pentester có nút <strong>Xuất Excel</strong> ở đầu trang (DEC-34). Tệp gồm đúng các báo cáo đang lọc mà người dùng xem được, theo thứ tự đang chọn, <strong>không gồm bản nháp</strong>, cùng mẫu 9 cột với tệp xuất theo <a href="#page-engagement-details">engagement</a>. Khi đang lọc trạng thái Draft thì không có nút. Developer không có nút; gửi thẳng yêu cầu xuất nhận <code>403</code>. Mỗi lần xuất ghi nhật ký audit.</li>
 <li>Nếu có engagement được phép tạo báo cáo, chọn <strong>Tạo Vulnerability</strong> để mở hộp thoại. Hộp thoại có cùng các trường với form <strong>Sửa báo cáo</strong> (DEC-38): tiêu đề, engagement, mức độ, CVSS, tài sản bị ảnh hưởng, mô tả, chi tiết kỹ thuật, Proof of Concept, tác động, khuyến nghị và tags. Engagement đang hoạt động, tiêu đề, mức độ và mô tả là bắt buộc; các mục khác để trống được và bổ sung sau. Application được xác định từ engagement. Ảnh tải từ máy và tệp minh chứng thêm sau khi đã lưu bản nháp.</li>
 <li>Trong hộp thoại tạo, chọn một hoặc nhiều <strong>Tags</strong> có sẵn. Điền <strong>Tên tag mới</strong> để tạo và gắn tag khi lưu bản nháp. Tên tối đa 50 ký tự và tag trùng chính xác tên được dùng lại.</li>

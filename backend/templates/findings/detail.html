@@ -16,7 +16,7 @@
 <header class="vhead">
   <div class="vhead__top">
     <div>
-      <div class="vhead__code">{{ vuln.vuln_code }}</div>
+      <!-- <div class="vhead__code">{{ vuln.vuln_code }}</div> -->
       <h1>{{ vuln.title }}</h1>
     </div>
     {% if can_edit %}<div class="actions"><a class="btn" href="{% url 'findings:edit' vuln.pk %}">{% icon 'edit' %} Sửa báo cáo</a></div>{% endif %}
@@ -31,7 +31,6 @@
   {% endwith %}
   <div class="vhead__meta">
     <span>Trạng thái: {%status vuln.status %}</span>
-    <span>Người xử lý: {% if vuln.assigned_to %}{% person vuln.assigned_to %}{% else %}<strong>chưa phân công</strong>{% endif %}</span>
     <span{% if vuln.is_overdue %} class="overdue"{% endif %}>Hạn: {% if vuln.due_date %}{{ vuln.due_date|vdate }}{% if vuln.is_overdue %} (quá hạn){% endif %}{% else %}chưa đặt{% endif %}</span>
     {% if engagement_link and access.is_internal %}<span>Đợt kiểm thử: <a href="{% url 'engagements:detail' engagement_link.pk %}">{{ engagement_link.name }}</a></span>{% endif %}
     <span class="vhead__tags">Tags: {% if tags %}<span class="tags">{% for t in tags %}<span class="tag" style="--tag: {{ t.color_hex }}">{{ t.name }}</span>{% endfor %}</span>{% else %}chưa gắn{% endif %}</span>

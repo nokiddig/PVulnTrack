@@ -2,7 +2,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.core.tests.factories import World, make_vuln
+from apps.core.tests.factories import World, make_engagement, make_vuln
 from apps.findings.models import Vulnerability, VulnStatus
 
 HOST = {"HTTP_HOST": "localhost"}
@@ -23,11 +23,14 @@ class InternalHomeLayoutTests(TestCase):
         self.assertNotContains(page, "Hàng chờ của nhóm")
         self.assertNotContains(page, 'class="queue')
 
-    def test_report_lists_come_in_order_overdue_retest_drafts(self):
-        html = self.home(self.w.lead).content.decode()
+    def test_panels_come_in_the_agreed_order(self):
+        page = self.home(self.w.lead)
+        html = page.content.decode()
         positions = [html.index(f"{title}</h2>") for title in
-                     ("Quá hạn", "Chờ retest", "Nháp gần đây", "Engagement đang diễn ra")]
+                     ("Lỗ hổng đang trong đợt kiểm thử", "Lỗ hổng chưa đóng", "Quá hạn", "Chờ retest",
+                      "Critical + High", "Engagement đang diễn ra")]
         self.assertEqual(positions, sorted(positions))
+        self.assertNotContains(page, "Nháp gần đây")
 
     def test_overdue_panel_links_to_the_full_overdue_search(self):
         # The removed queue tile was the only way from the home page to every overdue report.
@@ -88,23 +91,114 @@ class HomeSortTests(TestCase):
         high = self.make("high", due=9, assignee=self.w.maint)
         self.assertEqual(self.listed(self.w.maint, "assigned"), [high, low])
 
-    def test_recent_lists_keep_the_latest_reports_and_show_them_by_severity(self):
-        for key, user, status, limit in (("drafts", self.w.lead, VulnStatus.DRAFT, 6),
-                                         ("recent", self.w.viewer, VulnStatus.NEW, 8)):
-            with self.subTest(key=key):
-                old = self.make("critical", updated=90, status=status)
-                lows = [self.make("low", updated=i, status=status) for i in range(1, limit)]
-                high = self.make("high", updated=30, status=status)
-                listed = self.listed(user, key)
-                self.assertEqual(listed, [high, *lows])
-                self.assertNotIn(old, listed)
+    def test_recent_list_keeps_the_latest_reports_and_shows_them_by_severity(self):
+        old = self.make("critical", updated=90)
+        lows = [self.make("low", updated=i) for i in range(1, 8)]
+        high = self.make("high", updated=30)
+        listed = self.listed(self.w.viewer, "recent")
+        self.assertEqual(listed, [high, *lows])
+        self.assertNotIn(old, listed)
+
+    def test_critical_high_by_severity_then_due_date(self):
+        high = self.make("high", due=1)
+        undated = self.make("critical")
+        dated = self.make("critical", due=9)
+        self.assertEqual(self.listed(self.w.lead, "critical_high"), [dated, undated, high])
+
+
+class InternalHomePanelTests(TestCase):
+    """What the two overviews and the Critical + High panel count (DEC-30)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.w = w = World()
+        Vulnerability.objects.all().delete()
+        tester = w.tester
+        past = timezone.now() - timezone.timedelta(days=2)
+        open_ended = make_engagement(w.app, start=0, end=None)
+        last_day = make_engagement(w.app, start=-9, end=0)
+        cls.running = [
+            make_vuln(w.engagement, tester, severity="critical", due_date=past),
+            make_vuln(w.engagement, tester, severity="low", status=VulnStatus.DRAFT),
+            make_vuln(open_ended, tester, severity="high", status=VulnStatus.DRAFT),
+            make_vuln(last_day, tester, severity="high", status=VulnStatus.FIXED),
+        ]
+        cls.not_running = [
+            make_vuln(make_engagement(w.app, start=-9, end=-1), tester, severity="critical", due_date=past),
+            make_vuln(make_engagement(w.app, start=1, end=9), tester, severity="medium"),
+            make_vuln(make_engagement(w.app, status="archived"), tester, severity="high",
+                      status=VulnStatus.WONT_FIX),
+        ]
+        cls.other_app = make_vuln(w.other_engagement, w.admin, severity="critical")
+
+    def home(self, user):
+        self.client.force_login(user)
+        return self.client.get(reverse("core:home"), **HOST)
+
+    def listed_at(self, url):
+        page = self.client.get(url, **HOST)
+        self.assertEqual(page.status_code, 200)
+        return set(page.context["page"].paginator.object_list)
+
+    def test_running_overview_counts_every_report_of_running_engagements(self):
+        overview = self.home(self.w.lead).context["running_overview"]
+        self.assertEqual({row["key"]: row["count"] for row in overview["rows"]},
+                         {"critical": 1, "high": 2, "medium": 0, "low": 1, "info": 0})
+        self.assertEqual(overview["total"], 4)
+        self.assertEqual(overview["overdue"], 1)  # the overdue report of the finished engagement is not counted
+        self.assertIn("3 đợt đang diễn ra", overview["note"])
+
+    def test_open_overview_counts_everything_but_fixed_and_wont_fix(self):
+        overview = self.home(self.w.lead).context["open_overview"]
+        self.assertEqual({row["key"]: row["count"] for row in overview["rows"]},
+                         {"critical": 2, "high": 1, "medium": 1, "low": 1, "info": 0})
+        self.assertEqual(overview["total"], 5)
+        self.assertEqual(overview["overdue"], 2)
+
+    def test_scope_is_applied_before_counting(self):
+        for user, running, not_closed, severe in ((self.w.admin, 5, 6, 4), (self.w.tester, 4, 5, 3),
+                                                  (self.w.lead_out, 0, 0, 0)):
+            with self.subTest(user=user.username):
+                context = self.home(user).context
+                self.assertEqual(context["running_overview"]["total"], running)
+                self.assertEqual(context["open_overview"]["total"], not_closed)
+                self.assertEqual(len(context["critical_high"]), severe)
+
+    def test_overview_links_open_exactly_the_counted_reports(self):
+        page = self.home(self.w.lead)
+        not_closed = {v for v in self.running + self.not_running if not v.is_closed}
+        for key, counted in (("running_overview", set(self.running)), ("open_overview", not_closed)):
+            overview = page.context[key]
+            self.assertEqual(self.listed_at(overview["url"]), counted)
+            for row in overview["rows"]:
+                with self.subTest(overview=key, severity=row["key"]):
+                    self.assertContains(page, row["url"].replace("&", "&amp;"))
+                    self.assertEqual(self.listed_at(row["url"]), {v for v in counted if v.severity == row["key"]})
+
+    def test_critical_high_holds_unclosed_reports_drafts_included(self):
+        page = self.home(self.w.lead)
+        expected = {self.running[0], self.running[2], self.not_running[0]}
+        self.assertEqual(set(page.context["critical_high"]), expected)
+        url = page.context["critical_high_url"]
+        self.assertContains(page, url.replace("&", "&amp;"))
+        self.assertEqual(self.listed_at(url), expected)
+
+    def test_no_running_engagement(self):
+        page = self.home(self.w.lead_out)
+        self.assertEqual(page.context["running_overview"]["note"], "chưa có đợt nào đang diễn ra")
+        self.assertContains(page, "Không có báo cáo Critical hoặc High chưa đóng")
 
 
 class DeveloperHomeTests(TestCase):
-    def test_developer_home_is_unchanged(self):
+    def test_developer_home_keeps_its_own_panels(self):
         w = World()
+        make_vuln(w.engagement, w.tester, severity="low", status=VulnStatus.FIXED)
         self.client.force_login(w.viewer)
         page = self.client.get(reverse("core:home"), **HOST)
         self.assertEqual(page.status_code, 200)
-        self.assertNotContains(page, "Nháp gần đây")
-        self.assertNotContains(page, "Chờ retest</h2>")
+        self.assertContains(page, "Lỗ hổng chưa đóng</h2>")
+        overview = page.context["open_overview"]
+        self.assertEqual(overview["total"], 1)  # neither the draft nor the fixed report
+        self.assertEqual(list(self.client.get(overview["url"], **HOST).context["page"].object_list), [w.new])
+        for title in ("Lỗ hổng đang trong đợt kiểm thử", "Critical + High", "Chờ retest", "Nháp gần đây"):
+            self.assertNotContains(page, f"{title}</h2>")

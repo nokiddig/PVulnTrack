@@ -21,7 +21,7 @@
       <td class="t-title"><a href="{% url 'findings:detail' v.pk %}">{{ v.title }}</a>
         {% if show_tags %}<div class="tags">{% for t in v.tags.all %}<span class="tag" style="--tag: {{ t.color_hex }}">{{ t.name }}</span>{% endfor %}</div>{% endif %}
       </td>
-      {% if not hide_app %}<td class="nowrap" title="{{ v.application.name }}">{{ v.application.name|truncatechars:28 }}</td>{% endif %}
+      {% if not hide_app %}<td class="nowrap" title="{{ v.application.app_code }}">{{ v.application.app_code|truncatechars:28 }}</td>{% endif %}
       {% if show_engagement %}<td>{% if v.engagement and v.engagement.status == 'active' %}{{ v.engagement.name|truncatechars:26 }}{% else %}<span class="muted">—</span>{% endif %}</td>{% endif %}
       <td>{% severity v.severity %}</td>
       <td>{% status v.status %}</td>

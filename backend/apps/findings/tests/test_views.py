@@ -11,7 +11,7 @@ from django.utils import timezone
 from openpyxl import load_workbook
 
 from apps.attachments.models import Attachment
-from apps.core.tests.factories import World, make_comment, make_vuln
+from apps.core.tests.factories import World, make_comment, make_engagement, make_vuln
 from apps.engagements.models import Engagement
 from apps.findings import exports, services
 from apps.findings.forms import VulnCreateForm, VulnEditForm
@@ -386,6 +386,61 @@ class ListAndSearchTests(ViewTestCase):
         self.as_user(self.w.tester)
         response = self.get(reverse("findings:list"))
         self.assertEqual(response.context["page"].paginator.count, 2)  # draft + new on PAY, not CRM
+
+
+class GroupedFilterTests(ViewTestCase):
+    """Filter choices that stand for several values; the home page links to them (DEC-14, DEC-30)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        w = cls.w
+        Vulnerability.objects.all().delete()
+        finished = make_engagement(w.app, start=-20, end=-10)
+        cls.draft = make_vuln(w.engagement, w.tester, severity="critical", status=VulnStatus.DRAFT)
+        cls.high = make_vuln(w.engagement, w.tester, severity="high")
+        cls.closed = make_vuln(w.engagement, w.tester, severity="high", status=VulnStatus.FIXED)
+        cls.low = make_vuln(finished, w.tester, severity="low", status=VulnStatus.IN_REVIEW)
+        cls.outside = make_vuln(w.other_engagement, w.admin, severity="critical")
+
+    def listed(self, **params):
+        response = self.get(reverse("findings:list"), data=params)
+        self.assertEqual(response.status_code, 200)
+        return set(response.context["page"].object_list)
+
+    def test_internal_member(self):
+        self.as_user(self.w.lead)
+        self.assertEqual(self.listed(engagement="running"), {self.draft, self.high, self.closed})
+        self.assertEqual(self.listed(severity="critical_high"), {self.draft, self.high, self.closed})
+        self.assertEqual(self.listed(open="1"), {self.draft, self.high, self.low})
+        self.assertEqual(self.listed(open="1", status="fixed"), set())
+        self.assertEqual(self.listed(engagement="running", severity="critical_high", open="1"),
+                         {self.draft, self.high})
+
+    def test_developer_never_sees_drafts_and_cannot_filter_by_engagement(self):
+        self.as_user(self.w.viewer)
+        self.assertEqual(self.listed(open="1"), {self.high, self.low})
+        self.assertEqual(self.listed(severity="critical_high"), {self.high, self.closed})
+        self.assertEqual(self.listed(engagement="running"), {self.high, self.closed, self.low})
+
+    def test_choices_are_offered_and_stay_selected(self):
+        self.as_user(self.w.lead)
+        page = self.get(reverse("findings:list"),
+                        data={"engagement": "running", "severity": "critical_high", "open": "1"})
+        for value, label in (("running", "Đang diễn ra"), ("critical_high", "Critical + High")):
+            self.assertContains(page, f'<option value="{value}" selected>{label}</option>', html=True)
+        self.assertContains(page, '<input type="checkbox" name="open" value="1" data-autosubmit checked>', html=True)
+        self.assertContains(
+            page, 'action="/vulnerabilities/export/?engagement=running&amp;severity=critical_high&amp;open=1'
+                  '&amp;sort=severity"')
+
+    def test_not_closed_is_an_unticked_box_for_every_role(self):
+        for user in (self.w.lead, self.w.viewer):
+            with self.subTest(user=user.username):
+                self.as_user(user)
+                page = self.get(reverse("findings:list"))
+                self.assertContains(page, "Chỉ chưa đóng")
+                self.assertContains(page, '<input type="checkbox" name="open" value="1" data-autosubmit>', html=True)
 
 
 class DefaultSortTests(ViewTestCase):

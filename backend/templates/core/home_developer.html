@@ -28,7 +28,7 @@
       {% include "components/empty.html" with icon='check' title='Không có báo cáo nào đang giao cho bạn' %}
     {% endif %}
   </section>
-  {% include "core/_severity_overview.html" %}
+  {% include "core/_severity_overview.html" with overview=open_overview %}
 </div>
 <div class="cols">
   <section class="panel">

@@ -6,8 +6,17 @@ from django.db.models import Case, F, IntegerField, Q, Value, When
 from django.utils import timezone
 
 from apps.core.permissions import visible_applications, visible_engagements
+from apps.engagements.models import running_q
 
-from .models import OPEN_PUBLISHED_STATUSES, SEVERITY_ORDER, STATUS_ORDER, Tag, VulnerabilityTag, VulnStatus
+from .models import (
+    CLOSED_STATUSES,
+    OPEN_PUBLISHED_STATUSES,
+    SEVERITY_ORDER,
+    STATUS_ORDER,
+    Tag,
+    VulnerabilityTag,
+    VulnStatus,
+)
 
 SORTS = {
     "severity": "Mức độ",
@@ -17,6 +26,10 @@ SORTS = {
     "code": "Mã báo cáo",
 }
 DEFAULT_SORT = "severity"  # most severe first (DEC-14)
+
+# Choices standing for several values. The home page panels link to them, so a panel and its full list agree (DEC-30).
+RUNNING_ENGAGEMENTS = "running"
+CRITICAL_HIGH = "critical_high"
 
 
 def _uuid(value):
@@ -39,6 +52,19 @@ def overdue_q(now=None):
     return Q(due_date__lt=now or timezone.now(), status__in=OPEN_PUBLISHED_STATUSES)
 
 
+def severity_q(choice):
+    return Q(severity__in=("critical", "high")) if choice == CRITICAL_HIGH else Q(severity=choice)
+
+
+def not_closed_q():
+    """Every status but Fixed and Won't fix. Drafts match, but a developer's queryset never holds any."""
+    return ~Q(status__in=CLOSED_STATUSES)
+
+
+def in_running_engagements_q(user):
+    return Q(engagement__in=visible_engagements(user).filter(running_q()))
+
+
 class VulnerabilityFilter:
     def __init__(self, params, user, queryset, *, admin_mode=False):
         self.user = user
@@ -47,11 +73,14 @@ class VulnerabilityFilter:
         get = params.get
         self.q = (get("q") or "").strip()[:200]
         self.application = _uuid(get("application"))
-        self.engagement = _uuid(get("engagement")) if self.internal else None
+        self.engagement = None
+        if self.internal:
+            engagement = get("engagement")
+            self.engagement = engagement if engagement == RUNNING_ENGAGEMENTS else _uuid(engagement)
         self.status = get("status") if get("status") in VulnStatus.values else ""
         if self.status == VulnStatus.DRAFT and not self.internal:
             self.status = ""
-        self.severity = get("severity") if get("severity") in SEVERITY_ORDER else ""
+        self.severity = get("severity") if get("severity") in (CRITICAL_HIGH, *SEVERITY_ORDER) else ""
         self.tag = _uuid(get("tag"))
         assignee = get("assignee") or ""
         if assignee in ("me", "none"):
@@ -60,6 +89,7 @@ class VulnerabilityFilter:
             self.assignee = _uuid(assignee) if admin_mode else ""
             self.assignee = self.assignee or ""
         self.overdue = get("overdue") == "1"
+        self.not_closed = get("open") == "1"
         self.sort = get("sort") if get("sort") in SORTS else DEFAULT_SORT
         self.queryset = self._apply(queryset)
 
@@ -68,14 +98,14 @@ class VulnerabilityFilter:
         values = {
             "q": self.q, "application": self.application, "engagement": self.engagement, "status": self.status,
             "severity": self.severity, "tag": self.tag, "assignee": self.assignee,
-            "overdue": "1" if self.overdue else "", "sort": self.sort,
+            "overdue": "1" if self.overdue else "", "open": "1" if self.not_closed else "", "sort": self.sort,
         }
         return {key: value for key, value in values.items() if value}
 
     @property
     def is_filtered(self):
         return any([self.q, self.application, self.engagement, self.status, self.severity, self.tag,
-                    self.assignee, self.overdue])
+                    self.assignee, self.overdue, self.not_closed])
 
     def _apply(self, qs):
         if self.q:
@@ -83,12 +113,14 @@ class VulnerabilityFilter:
             qs = qs.filter(Q(vuln_code__icontains=self.q) | Q(title__icontains=self.q) | Q(id__in=tag_match))
         if self.application:
             qs = qs.filter(application_id=self.application)
-        if self.engagement:
+        if self.engagement == RUNNING_ENGAGEMENTS:
+            qs = qs.filter(in_running_engagements_q(self.user))
+        elif self.engagement:
             qs = qs.filter(engagement_id=self.engagement)
         if self.status:
             qs = qs.filter(status=self.status)
         if self.severity:
-            qs = qs.filter(severity=self.severity)
+            qs = qs.filter(severity_q(self.severity))
         if self.tag:
             qs = qs.filter(id__in=VulnerabilityTag.objects.filter(tag_id=self.tag).values("vulnerability_id"))
         if self.assignee == "me":
@@ -99,6 +131,8 @@ class VulnerabilityFilter:
             qs = qs.filter(assigned_to_id=self.assignee)
         if self.overdue:
             qs = qs.filter(overdue_q())
+        if self.not_closed:
+            qs = qs.filter(not_closed_q())
 
         order = []
         if self.q:

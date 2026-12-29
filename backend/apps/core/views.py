@@ -1,14 +1,28 @@
 import datetime
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.db import connection
 from django.db.models import Case, Count, IntegerField, Q, Value, When
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST, require_safe
 
-from apps.findings.filters import SORTS, VulnerabilityFilter, _uuid, overdue_q, severity_rank
+from apps.engagements.models import running_q
+from apps.findings.filters import (
+    CRITICAL_HIGH,
+    RUNNING_ENGAGEMENTS,
+    SORTS,
+    VulnerabilityFilter,
+    _uuid,
+    in_running_engagements_q,
+    not_closed_q,
+    overdue_q,
+    severity_q,
+    severity_rank,
+)
 from apps.findings.models import CLOSED_STATUSES, SEVERITY_ORDER, SLA_DAYS, VulnStatus
 
 from . import markdown
@@ -18,15 +32,22 @@ from .permissions import visible_applications, visible_engagements, visible_vuln
 SEVERITY_LABELS = {"critical": "Critical", "high": "High", "medium": "Medium", "low": "Low", "info": "Info"}
 
 
-def _severity_breakdown(qs):
+def _list_url(**filters):
+    return reverse("findings:list") + (f"?{urlencode(filters)}" if filters else "")
+
+
+def _severity_overview(qs, *, title, note, **filters):
+    """Counts per severity. `filters` narrows the linked Vulnerabilities lists."""
     counts = dict(qs.values_list("severity").annotate(n=Count("id")))
     total = sum(counts.values())
     rows = [
         {"key": s, "label": SEVERITY_LABELS[s], "count": counts.get(s, 0),
-         "share": round(100 * counts.get(s, 0) / total, 1) if total else 0}
+         "share": round(100 * counts.get(s, 0) / total, 1) if total else 0,
+         "url": _list_url(**filters, severity=s)}
         for s in SEVERITY_ORDER
     ]
-    return rows, total
+    return {"title": title, "note": note, "rows": rows, "total": total,
+            "overdue": qs.filter(overdue_q()).count(), "url": _list_url(**filters)}
 
 
 @require_safe
@@ -58,13 +79,11 @@ def _latest(qs, limit):
 def home(request):
     user = request.user
     vulns = visible_vulnerabilities(user)
-    open_published = vulns.exclude(status__in=CLOSED_STATUSES).exclude(status=VulnStatus.DRAFT)
-    breakdown, open_total = _severity_breakdown(open_published)
-    today = timezone.localdate()
     context = {
-        "breakdown": breakdown,
-        "open_total": open_total,
-        "overdue_count": open_published.filter(overdue_q()).count(),
+        "open_overview": _severity_overview(
+            vulns.filter(not_closed_q()), title="Lỗ hổng chưa đóng",
+            note="gồm cả nháp" if user.is_internal else "đã công bố, chưa đóng", open=1,
+        ),
         "applications": visible_applications(user).annotate(
             open_count=Count(
                 "vulnerabilities",
@@ -75,16 +94,24 @@ def home(request):
     }
     base = vulns.select_related("application", "assigned_to")
     if user.is_internal:
+        engagements = visible_engagements(user)
+        running = engagements.filter(running_q())
+        running_count = running.count()
         context.update({
-            "drafts": _latest(base.filter(status=VulnStatus.DRAFT), 6),
+            "running_overview": _severity_overview(
+                vulns.filter(in_running_engagements_q(user)),
+                title="Lỗ hổng đang trong đợt kiểm thử",
+                note=f"trong {running_count} đợt đang diễn ra, gồm cả nháp và đã đóng" if running_count
+                else "chưa có đợt nào đang diễn ra",
+                engagement=RUNNING_ENGAGEMENTS,
+            ),
+            "critical_high": _by_severity(base.filter(severity_q(CRITICAL_HIGH), not_closed_q()))[:6],
+            "critical_high_url": _list_url(severity=CRITICAL_HIGH, open=1),
             "review_queue": _by_severity(base.filter(status=VulnStatus.IN_REVIEW))[:6],
             "overdue": _by_severity(base.filter(overdue_q()))[:6],
-            "running_engagements": visible_engagements(user)
-            .filter(start_date__lte=today)
-            .filter(Q(end_date__isnull=True) | Q(end_date__gte=today))
-            .annotate(vuln_count=Count("vulnerabilities"))
-            .order_by("-start_date")[:6],
-            "upcoming_engagements": visible_engagements(user).filter(start_date__gt=today).order_by("start_date")[:4],
+            "running_engagements": running.annotate(vuln_count=Count("vulnerabilities")).order_by("-start_date")[:6],
+            "upcoming_engagements": engagements.filter(start_date__gt=timezone.localdate())
+            .order_by("start_date")[:4],
         })
         template = "core/home_internal.html"
     else:

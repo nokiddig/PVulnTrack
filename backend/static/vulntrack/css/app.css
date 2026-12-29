@@ -267,8 +267,8 @@ select { appearance: none; padding-right: 36px; background-image: linear-gradien
 
 /* ------------------------------------------------------------------ dashboard */
 .overview { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--gap); margin-bottom: var(--gap); }
-/* The internal home has only the severity panel here; let it take the full row. */
-.overview > :only-child { grid-column: 1 / -1; }
+/* The internal home compares two severity panels side by side. */
+.overview--even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .figure { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
 .figure__value { font-size: var(--fs-xxl); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1; }
 .figure__label { color: var(--muted); }

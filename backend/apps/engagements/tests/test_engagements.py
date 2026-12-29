@@ -1,9 +1,20 @@
 from django.test import TestCase
 from django.urls import reverse
 
-from apps.core.tests.factories import World
+from apps.core.tests.factories import World, make_engagement
+from apps.engagements.models import Engagement, running_q
 
 HOST = {"HTTP_HOST": "localhost"}
+
+
+class RunningEngagementTests(TestCase):
+    def test_query_agrees_with_the_phase_shown_on_screen(self):
+        app = World().app
+        for start, end in ((-9, -1), (-9, 0), (-9, None), (0, 0), (0, None), (1, 9), (1, None)):
+            make_engagement(app, start=start, end=end)
+        running = set(Engagement.objects.filter(running_q()))
+        self.assertEqual(running, {e for e in Engagement.objects.all() if e.phase == "running"})
+        self.assertEqual(len(running), 6)  # the four above plus the two of World
 
 
 class EngagementViewTests(TestCase):

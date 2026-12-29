@@ -13,8 +13,9 @@
   </div>
 </div>
 
-<div class="overview">
-  {% include "core/_severity_overview.html" %}
+<div class="overview overview--even">
+  {% include "core/_severity_overview.html" with overview=running_overview %}
+  {% include "core/_severity_overview.html" with overview=open_overview %}
 </div>
 
 <div class="cols">
@@ -53,19 +54,19 @@
   </section>
 
   <section class="panel">
-    <div class="panel__head"><h2>{% icon 'edit' %} Nháp gần đây</h2><a class="small" href="{% url 'findings:list' %}?status=draft">Tất cả</a></div>
-    {% if drafts %}
+    <div class="panel__head"><h2>{% icon 'shield' %} Critical + High</h2><a class="small" href="{{ critical_high_url }}">Tất cả</a></div>
+    {% if critical_high %}
     <ul class="list">
-      {% for v in drafts %}
+      {% for v in critical_high %}
       <li class="spine sevc-{{ v.severity }}">
         <div class="list__main"><a class="list__title" href="{% url 'findings:detail' v.pk %}"><span class="vcode">{{ v.vuln_code }}</span> {{ v.title }}</a>
-        <span class="list__sub">{{ v.application.app_code }}, cập nhật {{ v.updated_at|ago }}</span></div>
+        <span class="list__sub{% if v.is_overdue %} overdue{% endif %}">{{ v.application.app_code }}, {{ v.get_status_display }}{% if v.due_date %}, hạn {{ v.due_date|vdate }}{% endif %}</span></div>
         {% severity v.severity %}
       </li>
       {% endfor %}
     </ul>
     {% else %}
-      {% include "components/empty.html" with icon='edit' title='Không có bản nháp' %}
+      {% include "components/empty.html" with icon='check' title='Không có báo cáo Critical hoặc High chưa đóng' %}
     {% endif %}
   </section>
 

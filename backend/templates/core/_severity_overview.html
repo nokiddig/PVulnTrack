@@ -1,15 +1,15 @@
 <section class="panel">
-  <div class="panel__head"><h2>Lỗ hổng chưa đóng</h2><a class="small" href="{% url 'findings:list' %}">Xem danh sách</a></div>
+  <div class="panel__head"><h2>{{ overview.title }}</h2><a class="small" href="{{ overview.url }}">Xem danh sách</a></div>
   <div class="panel__body">
-    <div class="figure"><span class="figure__value">{{ open_total }}</span><span class="figure__label">đã công bố, chưa đóng{% if overdue_count %}, <span class="overdue">{{ overdue_count }} quá hạn</span>{% endif %}</span></div>
-    {% if open_total %}
-    <div class="segbar" role="img" aria-label="{% for r in breakdown %}{{ r.label }} {{ r.count }}{% if not forloop.last %}, {% endif %}{% endfor %}">
-      {% for r in breakdown %}{% if r.count %}<span class="segbar__part sevc-{{ r.key }}" style="--n: {{ r.count }}" title="{{ r.label }}: {{ r.count }} ({{ r.share }}%)"></span>{% endif %}{% endfor %}
+    <div class="figure"><span class="figure__value">{{ overview.total }}</span><span class="figure__label">{{ overview.note }}{% if overview.overdue %}, <span class="overdue">{{ overview.overdue }} quá hạn</span>{% endif %}</span></div>
+    {% if overview.total %}
+    <div class="segbar" role="img" aria-label="{% for r in overview.rows %}{{ r.label }} {{ r.count }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+      {% for r in overview.rows %}{% if r.count %}<span class="segbar__part sevc-{{ r.key }}" style="--n: {{ r.count }}" title="{{ r.label }}: {{ r.count }} ({{ r.share }}%)"></span>{% endif %}{% endfor %}
     </div>
     {% endif %}
     <ul class="sevlist">
-      {% for r in breakdown %}
-      <li><a href="{% url 'findings:list' %}?severity={{ r.key }}"><span class="sev sev--{{ r.key }}">{{ r.label }}</span><br><span class="sevlist__n">{{ r.count }}</span></a></li>
+      {% for r in overview.rows %}
+      <li><a href="{{ r.url }}"><span class="sev sev--{{ r.key }}">{{ r.label }}</span><br><span class="sevlist__n">{{ r.count }}</span></a></li>
       {% endfor %}
     </ul>
   </div>

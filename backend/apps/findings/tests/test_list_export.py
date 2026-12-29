@@ -64,6 +64,9 @@ class ListExportTests(ViewTestCase):
     def test_follows_the_current_filter(self):
         self.assertEqual(self.codes(self.export(self.w.lead, "?severity=critical")), [self.critical.vuln_code])
         self.assertEqual(self.codes(self.export(self.w.lead, "?status=draft")), [])
+        # Not closed: leaves out the Fixed report, and drafts are never exported.
+        self.assertEqual(self.codes(self.export(self.w.lead, "?open=1&sort=code")),
+                         sorted([self.w.new.vuln_code, self.low.vuln_code]))
         # A filter naming an application outside the user's scope yields nothing, never its reports.
         self.assertEqual(self.codes(self.export(self.w.lead, f"?application={self.w.other_app.pk}")), [])
         self.assertEqual(self.codes(self.export(self.w.lead, "?assignee=none&sort=code")),

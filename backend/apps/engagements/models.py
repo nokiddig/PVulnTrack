@@ -8,6 +8,12 @@ from django.utils import timezone
 from apps.applications.models import Application, RecordStatus
 
 
+def running_q():
+    """Query form of `Engagement.phase == "running"`; the two must agree."""
+    today = timezone.localdate()
+    return Q(start_date__lte=today) & (Q(end_date__isnull=True) | Q(end_date__gte=today))
+
+
 class Engagement(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     application = models.ForeignKey(Application, on_delete=models.PROTECT, related_name="engagements")
