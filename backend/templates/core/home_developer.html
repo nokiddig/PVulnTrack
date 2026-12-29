@@ -13,7 +13,7 @@
 {% else %}
 <div class="overview">
   <section class="panel">
-    <div class="panel__head"><h2>{% icon 'user' %} Được giao cho tôi</h2><a class="small" href="{% url 'core:search' %}?type=vulnerabilities&assignee=me">Xem tất cả ({{ assigned_count }})</a></div>
+    <div class="panel__head"><h2>{% icon 'user' %} Lỗ hổng được giao và chưa đóng</h2><a class="small" href="{% url 'core:search' %}?type=vulnerabilities&amp;assignee=me&amp;open=1">Xem tất cả ({{ assigned_count }})</a></div>
     {% if assigned %}
     <ul class="list">
       {% for v in assigned %}
@@ -28,7 +28,7 @@
       {% include "components/empty.html" with icon='check' title='Không có báo cáo nào đang giao cho bạn' %}
     {% endif %}
   </section>
-  {% include "core/_severity_overview.html" with overview=open_overview %}
+  {% include "core/_severity_overview.html" with overview=running_overview %}
 </div>
 <div class="cols">
   <section class="panel">

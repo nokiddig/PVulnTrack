@@ -7,7 +7,7 @@
 | Admin | Xem tổng quan, mở chi tiết engagement và tạo application. |
 | Lead | Xem tổng quan và mở chi tiết engagement theo membership. |
 | Pentester | Xem tổng quan và mở chi tiết engagement theo membership. |
-| Developer | Xem và mở các applications được cấp quyền, báo cáo đã công bố gần đây và báo cáo được giao cho mình. Mở danh sách kết quả theo application hoặc bộ lọc «Được giao cho tôi». |
+| Developer | Xem lỗ hổng được giao và chưa đóng, lỗ hổng đang trong đợt kiểm thử, các applications được cấp quyền và báo cáo đã công bố gần đây. Mở danh sách kết quả theo application hoặc bộ lọc «Giao cho tôi». |
 
 ## Bố cục cho nhóm nội bộ
 
@@ -25,7 +25,8 @@
 
 ## Công việc của Developer
 
-- Tổng quan **Lỗ hổng chưa đóng** đếm theo mức độ các báo cáo đã công bố, chưa đóng, kèm số quá hạn. Mỗi con số mở [Vulnerabilities](vulnerabilities.md) với **Chỉ chưa đóng**.
+- Trên cùng, bên trái là danh sách **Lỗ hổng được giao và chưa đóng**: tối đa 8 báo cáo giao cho mình có trạng thái khác Fixed và Won't fix. Liên kết "Xem tất cả" kèm tổng số mở [Tìm kiếm](search.md) với **Giao cho tôi** và **Chưa đóng**.
+- Bên phải là tổng quan **Lỗ hổng đang trong đợt kiểm thử**: số báo cáo đã công bố theo mức độ thuộc các engagement đang diễn ra trong phạm vi, kể cả đã đóng, kèm số quá hạn. Developer không thấy và không được đếm nháp. Mỗi con số mở [Vulnerabilities](vulnerabilities.md) với engagement **Đang diễn ra**.
 - Danh sách applications hiển thị mã, tên và liên kết vào chi tiết. Báo cáo gần đây và báo cáo được giao hiển thị mã, tiêu đề, application, mức độ, trạng thái và hạn nếu có. Các mục dẫn đến [Chi tiết Vulnerability](vulnerability-details.md) hoặc [Tìm kiếm](search.md) với bộ lọc đã chọn.
-- Cả hai danh sách báo cáo sắp theo mức độ giảm dần (DEC-30). Được giao cho tôi: cùng mức thì hạn gần hơn trước. Cập nhật gần đây: 8 báo cáo cập nhật mới nhất, hiển thị theo mức độ.
+- Cả hai danh sách báo cáo sắp theo mức độ giảm dần (DEC-30). Lỗ hổng được giao và chưa đóng: cùng mức thì hạn gần hơn trước. Cập nhật gần đây: 8 báo cáo cập nhật mới nhất, hiển thị theo mức độ.
 - Nếu tài khoản chưa được cấp quyền trên application nào, hiển thị trạng thái trống và hướng dẫn liên hệ Admin. Nếu đã có quyền nhưng chưa có báo cáo phù hợp, hiển thị trạng thái trống cho từng danh sách.

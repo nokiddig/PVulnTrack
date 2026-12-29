@@ -190,15 +190,66 @@ class InternalHomePanelTests(TestCase):
 
 
 class DeveloperHomeTests(TestCase):
-    def test_developer_home_keeps_its_own_panels(self):
-        w = World()
-        make_vuln(w.engagement, w.tester, severity="low", status=VulnStatus.FIXED)
-        self.client.force_login(w.viewer)
+    """The two top panels of the developer home page (DEC-30)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.w = w = World()  # w.draft and w.new sit in a running engagement; w.new is assigned to w.maint
+        finished = make_engagement(w.app, start=-9, end=-1)
+        past = timezone.now() - timezone.timedelta(days=2)
+        cls.fixed = make_vuln(w.engagement, w.tester, severity="low", status=VulnStatus.FIXED, assignee=w.maint)
+        cls.earlier = make_vuln(finished, w.tester, severity="critical", assignee=w.maint, due_date=past)
+
+    def home(self, user):
+        self.client.force_login(user)
         page = self.client.get(reverse("core:home"), **HOST)
         self.assertEqual(page.status_code, 200)
-        self.assertContains(page, "Lỗ hổng chưa đóng</h2>")
-        overview = page.context["open_overview"]
-        self.assertEqual(overview["total"], 1)  # neither the draft nor the fixed report
-        self.assertEqual(list(self.client.get(overview["url"], **HOST).context["page"].object_list), [w.new])
-        for title in ("Lỗ hổng đang trong đợt kiểm thử", "Critical + High", "Chờ retest", "Nháp gần đây"):
+        return page
+
+    def listed_at(self, url):
+        page = self.client.get(url, **HOST)
+        self.assertEqual(page.status_code, 200)
+        return set(page.context["page"].paginator.object_list)
+
+    def test_panels(self):
+        page = self.home(self.w.viewer)
+        html = page.content.decode()
+        positions = [html.index(f"{title}</h2>") for title in
+                     ("Lỗ hổng được giao và chưa đóng", "Lỗ hổng đang trong đợt kiểm thử", "Application của tôi",
+                      "Cập nhật gần đây")]
+        self.assertEqual(positions, sorted(positions))
+        for title in ("Lỗ hổng chưa đóng", "Được giao cho tôi", "Critical + High", "Chờ retest"):
             self.assertNotContains(page, f"{title}</h2>")
+
+    def test_running_overview_counts_published_reports_only(self):
+        overview = self.home(self.w.viewer).context["running_overview"]
+        self.assertEqual({row["key"]: row["count"] for row in overview["rows"]},
+                         {"critical": 0, "high": 1, "medium": 0, "low": 1, "info": 0})
+        self.assertEqual(overview["total"], 2)  # neither the draft nor the report of the finished engagement
+        self.assertEqual(overview["overdue"], 0)
+        self.assertEqual(overview["note"], "trong 1 đợt đang diễn ra, gồm cả đã đóng")
+
+    def test_running_overview_links_open_exactly_the_counted_reports(self):
+        page = self.home(self.w.viewer)
+        overview = page.context["running_overview"]
+        counted = {self.w.new, self.fixed}
+        self.assertEqual(self.listed_at(overview["url"]), counted)
+        for row in overview["rows"]:
+            with self.subTest(severity=row["key"]):
+                self.assertContains(page, row["url"].replace("&", "&amp;"))
+                self.assertEqual(self.listed_at(row["url"]), {v for v in counted if v.severity == row["key"]})
+
+    def test_assigned_panel_and_its_link_hold_the_same_unclosed_reports(self):
+        page = self.home(self.w.maint)
+        expected = {self.w.new, self.earlier}
+        self.assertEqual(set(page.context["assigned"]), expected)
+        self.assertEqual(page.context["assigned_count"], 2)
+        url = reverse("core:search") + "?type=vulnerabilities&assignee=me&open=1"
+        self.assertContains(page, url.replace("&", "&amp;"))
+        self.assertEqual(self.listed_at(url), expected)
+
+    def test_developer_without_membership_sees_no_panels(self):
+        page = self.home(self.w.dev_out)
+        self.assertEqual(page.context["running_overview"]["total"], 0)
+        self.assertNotContains(page, "Lỗ hổng đang trong đợt kiểm thử</h2>")
+        self.assertContains(page, "Bạn chưa được cấp quyền trên application nào")

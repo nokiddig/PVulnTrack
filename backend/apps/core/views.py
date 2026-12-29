@@ -79,10 +79,17 @@ def _latest(qs, limit):
 def home(request):
     user = request.user
     vulns = visible_vulnerabilities(user)
+    engagements = visible_engagements(user)
+    running = engagements.filter(running_q())
+    running_count = running.count()
+    included = "gồm cả nháp và đã đóng" if user.is_internal else "gồm cả đã đóng"
     context = {
-        "open_overview": _severity_overview(
-            vulns.filter(not_closed_q()), title="Lỗ hổng chưa đóng",
-            note="gồm cả nháp" if user.is_internal else "đã công bố, chưa đóng", open=1,
+        "running_overview": _severity_overview(
+            vulns.filter(in_running_engagements_q(user)),
+            title="Lỗ hổng đang trong đợt kiểm thử",
+            note=f"trong {running_count} đợt đang diễn ra, {included}" if running_count
+            else "chưa có đợt nào đang diễn ra",
+            engagement=RUNNING_ENGAGEMENTS,
         ),
         "applications": visible_applications(user).annotate(
             open_count=Count(
@@ -94,16 +101,9 @@ def home(request):
     }
     base = vulns.select_related("application", "assigned_to")
     if user.is_internal:
-        engagements = visible_engagements(user)
-        running = engagements.filter(running_q())
-        running_count = running.count()
         context.update({
-            "running_overview": _severity_overview(
-                vulns.filter(in_running_engagements_q(user)),
-                title="Lỗ hổng đang trong đợt kiểm thử",
-                note=f"trong {running_count} đợt đang diễn ra, gồm cả nháp và đã đóng" if running_count
-                else "chưa có đợt nào đang diễn ra",
-                engagement=RUNNING_ENGAGEMENTS,
+            "open_overview": _severity_overview(
+                vulns.filter(not_closed_q()), title="Lỗ hổng chưa đóng", note="gồm cả nháp", open=1,
             ),
             "critical_high": _by_severity(base.filter(severity_q(CRITICAL_HIGH), not_closed_q()))[:6],
             "critical_high_url": _list_url(severity=CRITICAL_HIGH, open=1),

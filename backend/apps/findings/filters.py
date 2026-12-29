@@ -73,10 +73,10 @@ class VulnerabilityFilter:
         get = params.get
         self.q = (get("q") or "").strip()[:200]
         self.application = _uuid(get("application"))
-        self.engagement = None
-        if self.internal:
-            engagement = get("engagement")
-            self.engagement = engagement if engagement == RUNNING_ENGAGEMENTS else _uuid(engagement)
+        # Developers filter by "running" (their home page links to it) but not by a single engagement.
+        self.engagement = get("engagement")
+        if self.engagement != RUNNING_ENGAGEMENTS:
+            self.engagement = _uuid(self.engagement) if self.internal else None
         self.status = get("status") if get("status") in VulnStatus.values else ""
         if self.status == VulnStatus.DRAFT and not self.internal:
             self.status = ""

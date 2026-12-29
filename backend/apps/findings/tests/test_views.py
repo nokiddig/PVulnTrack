@@ -417,11 +417,24 @@ class GroupedFilterTests(ViewTestCase):
         self.assertEqual(self.listed(engagement="running", severity="critical_high", open="1"),
                          {self.draft, self.high})
 
-    def test_developer_never_sees_drafts_and_cannot_filter_by_engagement(self):
+    def test_developer_never_sees_drafts(self):
         self.as_user(self.w.viewer)
         self.assertEqual(self.listed(open="1"), {self.high, self.low})
         self.assertEqual(self.listed(severity="critical_high"), {self.high, self.closed})
-        self.assertEqual(self.listed(engagement="running"), {self.high, self.closed, self.low})
+        self.assertEqual(self.listed(engagement="running"), {self.high, self.closed})
+
+    def test_developer_filters_by_running_engagements_but_not_by_a_single_one(self):
+        self.as_user(self.w.viewer)
+        page = self.get(reverse("findings:list"), data={"engagement": "running"})
+        self.assertContains(page, '<option value="running" selected>Đang diễn ra</option>', html=True)
+        self.assertNotContains(page, self.w.engagement.name)
+        for engagement in (self.w.engagement, self.w.other_engagement):
+            with self.subTest(engagement=engagement.name):
+                self.assertEqual(self.listed(engagement=engagement.pk), {self.high, self.closed, self.low})
+
+    def test_running_choice_stays_in_scope(self):
+        self.as_user(self.w.dev_out)
+        self.assertEqual(self.listed(engagement="running"), set())
 
     def test_choices_are_offered_and_stay_selected(self):
         self.as_user(self.w.lead)
@@ -439,7 +452,7 @@ class GroupedFilterTests(ViewTestCase):
             with self.subTest(user=user.username):
                 self.as_user(user)
                 page = self.get(reverse("findings:list"))
-                self.assertContains(page, "Chỉ chưa đóng")
+                self.assertContains(page, "Chưa đóng</label>")
                 self.assertContains(page, '<input type="checkbox" name="open" value="1" data-autosubmit>', html=True)
 
 
