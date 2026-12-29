@@ -11,7 +11,7 @@ from django.utils import timezone
 from openpyxl import load_workbook
 
 from apps.attachments.models import Attachment
-from apps.core.tests.factories import World, make_comment, make_engagement, make_vuln
+from apps.core.tests.factories import World, add_member, make_app, make_comment, make_engagement, make_vuln
 from apps.engagements.models import Engagement
 from apps.findings import exports, services
 from apps.findings.forms import VulnCreateForm, VulnEditForm
@@ -396,11 +396,11 @@ class GroupedFilterTests(ViewTestCase):
         super().setUpTestData()
         w = cls.w
         Vulnerability.objects.all().delete()
-        finished = make_engagement(w.app, start=-20, end=-10)
+        cls.finished = make_engagement(w.app, start=-20, end=-10)
         cls.draft = make_vuln(w.engagement, w.tester, severity="critical", status=VulnStatus.DRAFT)
         cls.high = make_vuln(w.engagement, w.tester, severity="high")
         cls.closed = make_vuln(w.engagement, w.tester, severity="high", status=VulnStatus.FIXED)
-        cls.low = make_vuln(finished, w.tester, severity="low", status=VulnStatus.IN_REVIEW)
+        cls.low = make_vuln(cls.finished, w.tester, severity="low", status=VulnStatus.IN_REVIEW)
         cls.outside = make_vuln(w.other_engagement, w.admin, severity="critical")
 
     def listed(self, **params):
@@ -423,14 +423,51 @@ class GroupedFilterTests(ViewTestCase):
         self.assertEqual(self.listed(severity="critical_high"), {self.high, self.closed})
         self.assertEqual(self.listed(engagement="running"), {self.high, self.closed})
 
-    def test_developer_filters_by_running_engagements_but_not_by_a_single_one(self):
+    def options(self, url, **params):
+        """Engagement ids offered by the filter bar, without "Tất cả" and "Đang diễn ra"."""
+        html = self.get(url, data=params).content.decode()
+        select = re.search(r'<select id="f-eng".*?</select>', html, re.S).group(0)
+        return set(re.findall(r'value="([^"]+)"', select)) - {"running"}
+
+    def test_every_role_picks_from_the_engagements_in_scope(self):
+        w = self.w
+        make_engagement(w.app, status="archived")
+        in_scope = {str(w.engagement.pk), str(self.finished.pk)}
+        for user, expected in ((w.viewer, in_scope), (w.lead, in_scope), (w.dev_out, set()),
+                               (w.admin, in_scope | {str(w.other_engagement.pk)})):
+            for url, params in ((reverse("findings:list"), {}),
+                                (reverse("core:search"), {"type": "vulnerabilities"})):
+                with self.subTest(user=user.username, url=url):
+                    self.as_user(user)
+                    self.assertEqual(self.options(url, **params), expected)
+
+    def test_developer_filters_by_one_engagement(self):
         self.as_user(self.w.viewer)
-        page = self.get(reverse("findings:list"), data={"engagement": "running"})
-        self.assertContains(page, '<option value="running" selected>Đang diễn ra</option>', html=True)
-        self.assertNotContains(page, self.w.engagement.name)
-        for engagement in (self.w.engagement, self.w.other_engagement):
-            with self.subTest(engagement=engagement.name):
-                self.assertEqual(self.listed(engagement=engagement.pk), {self.high, self.closed, self.low})
+        self.assertEqual(self.listed(engagement=self.w.engagement.pk), {self.high, self.closed})  # not the draft
+        self.assertEqual(self.listed(engagement=self.finished.pk), {self.low})
+        self.assertEqual(self.listed(engagement=self.w.engagement.pk, open="1"), {self.high})
+        page = self.get(reverse("findings:list"), data={"engagement": self.finished.pk})
+        self.assertContains(page, f'<option value="{self.finished.pk}" selected>PAY · {self.finished.name}</option>',
+                            html=True)
+
+    def test_engagement_out_of_scope_or_archived_matches_nothing(self):
+        archived = make_engagement(self.w.app, status="archived")
+        make_vuln(archived, self.w.tester, severity="low")
+        for user in (self.w.viewer, self.w.lead):
+            self.as_user(user)
+            for engagement in (self.w.other_engagement, archived):
+                with self.subTest(user=user.username, engagement=engagement.name):
+                    self.assertEqual(self.listed(engagement=engagement.pk), set())
+
+    def test_application_page_offers_only_its_own_engagements(self):
+        second = make_app("MOB")
+        add_member(second, self.w.viewer, "dev_viewer")
+        elsewhere = make_engagement(second)
+        self.as_user(self.w.viewer)
+        self.assertEqual(self.options(reverse("applications:detail", args=[self.w.app.pk])),
+                         {str(self.w.engagement.pk), str(self.finished.pk)})
+        self.assertIn(str(elsewhere.pk), self.options(reverse("findings:list")))
+        self.assertEqual(self.options(reverse("findings:list"), application=second.pk), {str(elsewhere.pk)})
 
     def test_running_choice_stays_in_scope(self):
         self.as_user(self.w.dev_out)

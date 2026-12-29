@@ -43,7 +43,8 @@ def application_detail(request, pk):
     app = get_application_or_404(request.user, pk)
     access = AppAccess(request.user, app)
     vfilter = VulnerabilityFilter(request.GET, request.user,
-                                  visible_vulnerabilities(request.user).filter(application=app))
+                                  visible_vulnerabilities(request.user).filter(application=app),
+                                  page_application=app)
     members = ApplicationMember.objects.filter(application=app).select_related("user").order_by("user__full_name")
     owners = [m.user for m in members if m.app_role == AppRole.OWNER]
     team = [m for m in members if m.app_role != AppRole.OWNER]

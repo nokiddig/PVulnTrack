@@ -15,7 +15,7 @@ Mở **Tìm kiếm** từ thanh điều hướng workspace. Mục **Tất cả**
 
 | Loại | Tìm theo | Bộ lọc | Kết quả hiển thị |
 |---|---|---|---|
-| Vulnerability | `vuln_code`, tiêu đề, tên nhãn | Application, engagement (Developer chỉ có lựa chọn «Đang diễn ra»), trạng thái, mức độ, nhãn, quá hạn và «Giao cho tôi» | Mã, tiêu đề, application, mức độ, trạng thái, hạn và liên kết chi tiết |
+| Vulnerability | `vuln_code`, tiêu đề, tên nhãn | Application, engagement trong phạm vi hoặc «Đang diễn ra», trạng thái, mức độ, nhãn, quá hạn và «Giao cho tôi» | Mã, tiêu đề, application, mức độ, trạng thái, hạn và liên kết chi tiết |
 | Application | `app_code`, tên, đội phụ trách | Mức độ quan trọng, đội phụ trách | Mã, tên, đội phụ trách, mức độ quan trọng và liên kết chi tiết |
 | Engagement | Tên engagement, mã hoặc tên application | Application, khoảng thời gian | Tên, application, ngày bắt đầu/kết thúc và liên kết chi tiết |
 

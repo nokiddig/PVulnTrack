@@ -66,17 +66,16 @@ def in_running_engagements_q(user):
 
 
 class VulnerabilityFilter:
-    def __init__(self, params, user, queryset, *, admin_mode=False):
+    def __init__(self, params, user, queryset, *, admin_mode=False, page_application=None):
         self.user = user
+        self.page_application = page_application  # set on an application's own page
         self.admin_mode = admin_mode
         self.internal = user.is_internal
         get = params.get
         self.q = (get("q") or "").strip()[:200]
         self.application = _uuid(get("application"))
-        # Developers filter by "running" (their home page links to it) but not by a single engagement.
-        self.engagement = get("engagement")
-        if self.engagement != RUNNING_ENGAGEMENTS:
-            self.engagement = _uuid(self.engagement) if self.internal else None
+        engagement = get("engagement")
+        self.engagement = engagement if engagement == RUNNING_ENGAGEMENTS else _uuid(engagement)
         self.status = get("status") if get("status") in VulnStatus.values else ""
         if self.status == VulnStatus.DRAFT and not self.internal:
             self.status = ""
@@ -116,7 +115,8 @@ class VulnerabilityFilter:
         if self.engagement == RUNNING_ENGAGEMENTS:
             qs = qs.filter(in_running_engagements_q(self.user))
         elif self.engagement:
-            qs = qs.filter(engagement_id=self.engagement)
+            # Same scope as the options, so an old link never ties reports to an archived engagement.
+            qs = qs.filter(engagement__in=visible_engagements(self.user).filter(pk=self.engagement))
         if self.status:
             qs = qs.filter(status=self.status)
         if self.severity:
@@ -156,11 +156,10 @@ class VulnerabilityFilter:
         return visible_applications(self.user).only("id", "app_code", "name")
 
     def engagement_options(self):
-        if not self.internal:
-            return []
         qs = visible_engagements(self.user)
-        if self.application:
-            qs = qs.filter(application_id=self.application)
+        application = self.page_application.pk if self.page_application else self.application
+        if application:
+            qs = qs.filter(application_id=application)
         return qs.only("id", "name", "application__app_code")
 
     def status_options(self):
