@@ -85,13 +85,13 @@ class ListExportTests(ViewTestCase):
         self.export(self.w.tester, "?severity=low&q=")
         event = AuditEvent.objects.get(action="vulnerability.export")
         self.assertEqual(event.actor, self.w.tester)
-        self.assertEqual(event.details, {"severity": "low", "sort": "updated", "rows": 1})
+        self.assertEqual(event.details, {"severity": "low", "sort": "severity", "rows": 1})
         self.assertEqual(event.object_label, "Danh sách Vulnerability")
 
     def test_button_only_for_internal_roles_and_keeps_the_filter(self):
         self.as_user(self.w.lead)
         page = self.get(reverse("findings:list") + "?severity=high&page=2")
-        self.assertContains(page, 'action="/vulnerabilities/export/?severity=high&amp;sort=updated"')
+        self.assertContains(page, 'action="/vulnerabilities/export/?severity=high&amp;sort=severity"')
         page = self.get(reverse("findings:list") + "?status=draft")
         self.assertNotContains(page, "/vulnerabilities/export/")
         self.as_user(self.w.maint)

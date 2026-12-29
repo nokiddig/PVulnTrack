@@ -10,12 +10,13 @@ from apps.core.permissions import visible_applications, visible_engagements
 from .models import OPEN_PUBLISHED_STATUSES, SEVERITY_ORDER, STATUS_ORDER, Tag, VulnerabilityTag, VulnStatus
 
 SORTS = {
-    "updated": "Cập nhật gần nhất",
     "severity": "Mức độ",
+    "updated": "Cập nhật gần nhất",
     "due": "Hạn xử lý",
     "status": "Trạng thái",
     "code": "Mã báo cáo",
 }
+DEFAULT_SORT = "severity"  # most severe first (DEC-14)
 
 
 def _uuid(value):
@@ -59,7 +60,7 @@ class VulnerabilityFilter:
             self.assignee = _uuid(assignee) if admin_mode else ""
             self.assignee = self.assignee or ""
         self.overdue = get("overdue") == "1"
-        self.sort = get("sort") if get("sort") in SORTS else "updated"
+        self.sort = get("sort") if get("sort") in SORTS else DEFAULT_SORT
         self.queryset = self._apply(queryset)
 
     def params(self):

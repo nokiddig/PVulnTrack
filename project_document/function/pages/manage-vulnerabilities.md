@@ -11,7 +11,7 @@
 
 ## Danh sách và thao tác
 
-- Bảng hiển thị mã, tiêu đề, application, engagement nếu có, mức độ, trạng thái, tác giả, người phụ trách, hạn, thời điểm cập nhật và nhãn. Hỗ trợ phân trang và sắp xếp theo thời điểm cập nhật, mức độ hoặc hạn xử lý.
+- Bảng hiển thị mã, tiêu đề, application, engagement nếu có, mức độ, trạng thái, tác giả, người phụ trách, hạn, thời điểm cập nhật và nhãn. Hỗ trợ phân trang và sắp xếp theo mức độ (mặc định, giảm dần), thời điểm cập nhật, hạn xử lý, trạng thái hoặc mã báo cáo (DEC-14).
 - Tìm theo mã hoặc tiêu đề. Lọc theo application, engagement, mức độ, trạng thái, nhãn, người phụ trách, chưa phân công và quá hạn. Có lựa chọn `draft` cho hàng chờ duyệt và `in_review` cho hàng chờ kiểm tra lại. Dùng định nghĩa quá hạn ở [Tìm kiếm](search.md#truy-vấn-và-hiển-thị).
 - Chọn một dòng để đến Chi tiết Vulnerability và thực hiện chỉnh nội dung, công bố, giao việc hoặc đổi trạng thái theo quy tắc chung. Tạo bản nháp tại [Vulnerabilities](vulnerabilities.md) hoặc [Chi tiết engagement](engagement-details.md) trong workspace. Tạo trực tiếp qua Django Admin bị tắt.
 - Danh mục tag dùng chung. Người đủ quyền tạo hoặc sửa báo cáo có thể chọn tag hiện có và nhập tên tag mới trong cùng biểu mẫu. Tag mới có tên tối đa 50 ký tự và dùng màu mặc định. Admin có thể quản lý danh mục trong Django Admin.

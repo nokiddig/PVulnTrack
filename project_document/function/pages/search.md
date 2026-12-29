@@ -19,7 +19,7 @@ Mở **Tìm kiếm** từ thanh điều hướng workspace. Mục **Tất cả**
 | Application | `app_code`, tên, đội phụ trách | Mức độ quan trọng, đội phụ trách | Mã, tên, đội phụ trách, mức độ quan trọng và liên kết chi tiết |
 | Engagement | Tên engagement, mã hoặc tên application | Application, khoảng thời gian | Tên, application, ngày bắt đầu/kết thúc và liên kết chi tiết |
 
-- Cho phép chọn loại kết quả, tìm bằng từ khóa hoặc lọc khi từ khóa trống, đặt lại bộ lọc, sắp xếp và phân trang. Ưu tiên mã khớp chính xác khi có từ khóa. Lưu lựa chọn trong URL và kiểm tra quyền theo tài khoản đang mở liên kết.
+- Cho phép chọn loại kết quả, tìm bằng từ khóa hoặc lọc khi từ khóa trống, đặt lại bộ lọc, sắp xếp và phân trang. Vulnerability mặc định sắp theo mức độ giảm dần (DEC-14). Ưu tiên mã khớp chính xác khi có từ khóa. Lưu lựa chọn trong URL và kiểm tra quyền theo tài khoản đang mở liên kết.
 - Bộ lọc thời gian tìm engagement có thời gian giao với khoảng đã chọn. Engagement chưa có ngày kết thúc được tính là chưa kết thúc.
 - Quá hạn nghĩa là có `due_date` nhỏ hơn thời điểm hiện tại và đang ở `new`, `in_progress` hoặc `in_review`. Báo cáo chưa đặt hạn, nháp và báo cáo đã đóng không được tính quá hạn.
 - MVP giới hạn tìm kiếm bằng các trường trong bảng. Phạm vi kiểm thử, chi tiết kỹ thuật, nội dung bình luận và nội dung tệp không tham gia kết quả hoặc gợi ý.

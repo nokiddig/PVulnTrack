@@ -12,7 +12,7 @@
 ## Nội dung trang
 
 - **Tổng quan application** gồm mã, tên, mô tả, đội phụ trách, mức độ quan trọng và ngày tạo. Với Developer, hiển thị app role của chính mình. Hiển thị mô tả ở khối riêng và hiển thị tất cả project owners từ membership `owner`.
-- **Vulnerability** cho phép lọc theo trạng thái và mức độ rồi mở [Chi tiết Vulnerability](vulnerability-details.md). Để tạo báo cáo cho application này, mở một [engagement đang hoạt động](engagement-details.md).
+- **Vulnerability** sắp theo mức độ giảm dần (DEC-14), cho phép lọc theo trạng thái và mức độ rồi mở [Chi tiết Vulnerability](vulnerability-details.md). Để tạo báo cáo cho application này, mở một [engagement đang hoạt động](engagement-details.md).
 - **Engagements** nằm trong phạm vi của application. Hiển thị tên, ngày bắt đầu, ngày kết thúc và liên kết [Chi tiết engagement](engagement-details.md).
 - Mỗi danh sách có trạng thái trống riêng. Nếu người dùng mở application ngoài phạm vi qua liên kết trực tiếp, trang trả về `404`.
 

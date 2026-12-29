@@ -20,6 +20,6 @@ Mở từ [Engagements](engagements.md), tổng quan, chi tiết application ho�
 - Ghi văn bản dưới dạng ô chuỗi. Ô dài hơn giới hạn của Excel (32.767 ký tự) bị cắt kèm ghi chú; với ô MINH CHỨNG, phần PoC bị cắt trước để giữ đủ đường dẫn tệp. Nếu chưa có Vulnerability, tệp vẫn có hàng tiêu đề. Backend kiểm tra lại quyền trước khi tạo tệp.
 
 - Hiển thị tên engagement, application liên kết, ngày bắt đầu và ngày kết thúc nếu có. Nhóm nội bộ xem thêm phạm vi và nhận xét tổng kết. Liên kết application dẫn về trang chi tiết tương ứng.
-- Liệt kê Vulnerability của engagement với liên kết đến [Chi tiết Vulnerability](vulnerability-details.md). Báo cáo cũ chưa gắn engagement vẫn xem được từ application tương ứng.
+- Liệt kê Vulnerability của engagement theo mức độ giảm dần (DEC-14) với liên kết đến [Chi tiết Vulnerability](vulnerability-details.md). Báo cáo cũ chưa gắn engagement vẫn xem được từ application tương ứng.
 - Tạo engagement từ [chi tiết application](application-details.md). Khi tạo hoặc sửa engagement, tên và ngày bắt đầu là bắt buộc. Phạm vi, ngày kết thúc và nhận xét tổng kết là tùy chọn. Nếu có ngày kết thúc, giá trị phải bằng hoặc sau ngày bắt đầu. Application được cố định sau khi tạo.
 - Admin, Lead có membership và Pentester có phân công kiểm thử chọn **Tạo Vulnerability** để mở hộp thoại với engagement hiện tại được chọn sẵn. Hộp thoại từ trang này chỉ nhận engagement đang xem. Backend xác định application từ engagement khi lưu. Luồng xác nhận khi đóng giống [trang Vulnerabilities](vulnerabilities.md).

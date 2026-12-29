@@ -388,6 +388,58 @@ class ListAndSearchTests(ViewTestCase):
         self.assertEqual(response.context["page"].paginator.count, 2)  # draft + new on PAY, not CRM
 
 
+class DefaultSortTests(ViewTestCase):
+    """Every Vulnerability list opens most severe first, then latest update first (DEC-14)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        w, now = cls.w, timezone.now()
+        Vulnerability.objects.all().delete()
+        # Updated in the opposite order of severity, so sorting by update time would fail these tests.
+        severities = ("critical", "high", "medium", "low", "info")
+        cls.by_severity = [
+            make_vuln(w.engagement, w.tester, severity=s, updated_at=now - timezone.timedelta(days=10 - i)).vuln_code
+            for i, s in enumerate(severities)
+        ]
+        newer_high = make_vuln(w.engagement, w.tester, severity="high", updated_at=now)
+        cls.by_severity.insert(1, newer_high.vuln_code)
+
+    def codes(self, url, key="page", **params):
+        response = self.get(url, data=params)
+        self.assertEqual(response.status_code, 200)
+        return [v.vuln_code for v in response.context[key]]
+
+    def test_every_list_defaults_to_severity(self):
+        self.as_user(self.w.admin)
+        search = reverse("core:search")
+        for url, params in ((reverse("findings:list"), {}), (search, {"type": "vulnerabilities"}),
+                            (reverse("engagements:detail", args=[self.w.engagement.pk]), {}),
+                            (reverse("applications:detail", args=[self.w.app.pk]), {}),
+                            (reverse("vtadmin:vulnerabilities"), {})):
+            with self.subTest(url=url):
+                self.assertEqual(self.codes(url, **params), self.by_severity)
+        self.assertEqual(self.codes(search, key="vuln_results"), self.by_severity[:5])
+
+    def test_developer_list_defaults_to_severity(self):
+        self.as_user(self.w.viewer)
+        self.assertEqual(self.codes(reverse("findings:list")), self.by_severity)
+
+    def test_unknown_sort_falls_back_to_severity(self):
+        self.as_user(self.w.lead)
+        self.assertEqual(self.codes(reverse("findings:list"), sort="x"), self.by_severity)
+
+    def test_update_time_can_still_be_chosen(self):
+        self.as_user(self.w.lead)
+        latest_first = [v.vuln_code for v in Vulnerability.objects.order_by("-updated_at")]
+        self.assertNotEqual(latest_first, self.by_severity)
+        self.assertEqual(self.codes(reverse("findings:list"), sort="updated"), latest_first)
+
+    def test_severity_is_preselected_in_the_sort_box(self):
+        self.as_user(self.w.lead)
+        self.assertContains(self.get(reverse("findings:list")), '<option value="severity" selected>')
+
+
 class ExportTests(ViewTestCase):
     def url(self):
         return reverse("engagements:export", args=[self.w.engagement.pk])

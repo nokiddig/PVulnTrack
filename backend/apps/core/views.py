@@ -8,7 +8,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST, require_safe
 
-from apps.findings.filters import SORTS, VulnerabilityFilter, _uuid, overdue_q
+from apps.findings.filters import SORTS, VulnerabilityFilter, _uuid, overdue_q, severity_rank
 from apps.findings.models import CLOSED_STATUSES, SEVERITY_ORDER, SLA_DAYS, VulnStatus
 
 from . import markdown
@@ -41,6 +41,19 @@ def guide(request):
     })
 
 
+def _by_severity(qs):
+    """Work queues: most severe first, then the nearest due date; reports without one come last (DEC-30)."""
+    return qs.order_by(severity_rank(), "due_date", "-updated_at")
+
+
+def _latest(qs, limit):
+    """The `limit` latest updates, shown most severe first (DEC-30).
+
+    Picking by severity instead would fill the list with old severe reports, closed ones included.
+    """
+    return sorted(qs.order_by("-updated_at")[:limit], key=lambda vuln: SEVERITY_ORDER.index(vuln.severity))
+
+
 @login_required
 def home(request):
     user = request.user
@@ -63,9 +76,9 @@ def home(request):
     base = vulns.select_related("application", "assigned_to")
     if user.is_internal:
         context.update({
-            "drafts": base.filter(status=VulnStatus.DRAFT).order_by("-updated_at")[:6],
-            "review_queue": base.filter(status=VulnStatus.IN_REVIEW).order_by("due_date", "-updated_at")[:6],
-            "overdue": base.filter(overdue_q()).order_by("due_date")[:6],
+            "drafts": _latest(base.filter(status=VulnStatus.DRAFT), 6),
+            "review_queue": _by_severity(base.filter(status=VulnStatus.IN_REVIEW))[:6],
+            "overdue": _by_severity(base.filter(overdue_q()))[:6],
             "running_engagements": visible_engagements(user)
             .filter(start_date__lte=today)
             .filter(Q(end_date__isnull=True) | Q(end_date__gte=today))
@@ -76,10 +89,9 @@ def home(request):
         template = "core/home_internal.html"
     else:
         context.update({
-            "assigned": base.filter(assigned_to=user).exclude(status__in=CLOSED_STATUSES)
-            .order_by("due_date", "-updated_at")[:8],
+            "assigned": _by_severity(base.filter(assigned_to=user).exclude(status__in=CLOSED_STATUSES))[:8],
             "assigned_count": vulns.filter(assigned_to=user).exclude(status__in=CLOSED_STATUSES).count(),
-            "recent": base.order_by("-updated_at")[:8],
+            "recent": _latest(base, 8),
         })
         template = "core/home_developer.html"
     return render(request, template, context)

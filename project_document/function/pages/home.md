@@ -13,6 +13,7 @@
 
 - Trên cùng là tổng quan báo cáo đã công bố chưa đóng theo mức độ, kèm số báo cáo quá hạn.
 - Bên dưới theo thứ tự: **Quá hạn**, **Chờ retest**, **Nháp gần đây**, **Engagement đang diễn ra** (DEC-30). Mỗi danh sách hiện tối đa 6 mục, có liên kết "Tất cả" tới danh sách đầy đủ; Quá hạn mở [Tìm kiếm](search.md) với bộ lọc quá hạn.
+- Báo cáo trong mỗi danh sách sắp theo mức độ giảm dần. Quá hạn và Chờ retest: cùng mức thì hạn gần hơn trước. Nháp gần đây: 6 bản nháp cập nhật mới nhất, hiển thị theo mức độ.
 
 ## Engagements cho nhóm nội bộ
 
@@ -22,4 +23,5 @@
 ## Công việc của Developer
 
 - Danh sách applications hiển thị mã, tên và liên kết vào chi tiết. Báo cáo gần đây và báo cáo được giao hiển thị mã, tiêu đề, application, mức độ, trạng thái và hạn nếu có. Các mục dẫn đến [Chi tiết Vulnerability](vulnerability-details.md) hoặc [Tìm kiếm](search.md) với bộ lọc đã chọn.
+- Cả hai danh sách báo cáo sắp theo mức độ giảm dần (DEC-30). Được giao cho tôi: cùng mức thì hạn gần hơn trước. Cập nhật gần đây: 8 báo cáo cập nhật mới nhất, hiển thị theo mức độ.
 - Nếu tài khoản chưa được cấp quyền trên application nào, hiển thị trạng thái trống và hướng dẫn liên hệ Admin. Nếu đã có quyền nhưng chưa có báo cáo phù hợp, hiển thị trạng thái trống cho từng danh sách.
