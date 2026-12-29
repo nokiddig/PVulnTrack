@@ -1,4 +1,6 @@
 import datetime as dt
+import uuid
+from decimal import Decimal
 
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
@@ -39,6 +41,29 @@ class CreateDraftTests(TestCase):
         archived = make_engagement(self.w.app, status="archived")
         with self.assertRaises(BusinessRuleError):
             services.create_draft(self.w.tester, engagement_id=archived.pk, title="x", description="y")
+
+    def test_draft_keeps_every_report_field(self):
+        details = {
+            "cvss_score": Decimal("7.5"), "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+            "affected_assets": ["GET /a"], "technical_details": "Chi tiết", "poc": "Bước 1",
+            "impact": "Tác động", "recommendation": "Khuyến nghị",
+        }
+        vuln = services.create_draft(self.w.tester, engagement_id=self.w.engagement.pk, title="x", description="y",
+                                     **details)
+        vuln.refresh_from_db()
+        self.assertEqual({name: getattr(vuln, name) for name in details}, details)
+        self.assertEqual(vuln.revision, 1)
+
+    def test_draft_cannot_reference_an_uploaded_image(self):
+        # A new report owns no attachment yet, so any reference points at another report's file.
+        self.w.app.refresh_from_db()
+        seq = self.w.app.vuln_seq
+        with self.assertRaises(BusinessRuleError) as caught:
+            services.create_draft(self.w.tester, engagement_id=self.w.engagement.pk, title="x", description="y",
+                                  poc=f"![ảnh](/attachments/{uuid.uuid4()}/content)")
+        self.assertEqual(caught.exception.field, "poc")
+        self.w.app.refresh_from_db()
+        self.assertEqual(self.w.app.vuln_seq, seq)  # no report code is used up
 
 
 class ChangeStatusTests(TestCase):

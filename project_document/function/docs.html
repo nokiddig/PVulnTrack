@@ -332,7 +332,7 @@ td:first-child { white-space: nowrap; }
 <tr>
 <td>PEN-02</td>
 <td>Tạo báo cáo nháp tại <a href="#page-vulnerabilities">Vulnerabilities</a> hoặc <a href="#page-engagement-details">Chi tiết engagement</a></td>
-<td>Chọn engagement đang hoạt động của application được phân công kiểm thử, nhập tiêu đề, mô tả, mức độ và lưu bản nháp.</td>
+<td>Chọn engagement đang hoạt động của application được phân công kiểm thử, nhập tiêu đề, mô tả, mức độ, điền thêm CVSS, tài sản, chi tiết kỹ thuật, PoC, tác động, khuyến nghị nếu đã có, rồi lưu bản nháp.</td>
 <td>Có báo cáo <code>draft</code> liên kết đúng engagement và application, với mã duy nhất và đúng tác giả.</td>
 </tr>
 <tr>
@@ -581,7 +581,7 @@ td:first-child { white-space: nowrap; }
 <li>Developer chỉ thấy báo cáo đã công bố trong application đang hoạt động mà họ có membership.</li>
 <li>Lọc theo application, trạng thái và mức độ. Trang giữ lựa chọn trong URL và hiển thị lại các giá trị đã chọn, kể cả khi bộ lọc không có kết quả. Tra cứu theo mã, tiêu đề và các tiêu chí khác ở <a href="#page-search">Tìm kiếm</a>. Khi mở chi tiết, backend kiểm tra lại quyền và trạng thái của application.</li>
 <li>Admin, Lead và Pentester có nút <strong>Xuất Excel</strong> ở đầu trang (DEC-34). Tệp gồm đúng các báo cáo đang lọc mà người dùng xem được, theo thứ tự đang chọn, <strong>không gồm bản nháp</strong>, cùng mẫu 9 cột với tệp xuất theo <a href="#page-engagement-details">engagement</a>. Khi đang lọc trạng thái Draft thì không có nút. Developer không có nút; gửi thẳng yêu cầu xuất nhận <code>403</code>. Mỗi lần xuất ghi nhật ký audit.</li>
-<li>Nếu có engagement được phép tạo báo cáo, chọn <strong>Tạo Vulnerability</strong> để mở hộp thoại. Chọn engagement đang hoạt động, nhập tiêu đề và mô tả rồi lưu bản nháp. Application được xác định từ engagement.</li>
+<li>Nếu có engagement được phép tạo báo cáo, chọn <strong>Tạo Vulnerability</strong> để mở hộp thoại. Hộp thoại có cùng các trường với form <strong>Sửa báo cáo</strong> (DEC-38): tiêu đề, engagement, mức độ, CVSS, tài sản bị ảnh hưởng, mô tả, chi tiết kỹ thuật, Proof of Concept, tác động, khuyến nghị và tags. Engagement đang hoạt động, tiêu đề, mức độ và mô tả là bắt buộc; các mục khác để trống được và bổ sung sau. Application được xác định từ engagement. Ảnh tải từ máy và tệp minh chứng thêm sau khi đã lưu bản nháp.</li>
 <li>Trong hộp thoại tạo, chọn một hoặc nhiều <strong>Tags</strong> có sẵn. Điền <strong>Tên tag mới</strong> để tạo và gắn tag khi lưu bản nháp. Tên tối đa 50 ký tự và tag trùng chính xác tên được dùng lại.</li>
 <li>Bấm nút đóng hoặc nhấn Esc để mở xác nhận. Chọn <strong>Lưu bản nháp</strong>, <strong>Hủy bản nháp</strong> hoặc <strong>Tiếp tục chỉnh sửa</strong>. Hủy sẽ bỏ nội dung chưa lưu và giữ nguyên trang danh sách. Lỗi khi lưu hiển thị trong hộp thoại để người dùng sửa tiếp.</li>
 </ul>
@@ -639,7 +639,7 @@ td:first-child { white-space: nowrap; }
 <p>Bấm tên người tạo, người xử lý, người bình luận hoặc người chuyển trạng thái để mở <a href="#page-profile">hồ sơ</a> khi tài khoản đang hoạt động và đã xác minh email.</p>
 </li>
 <li>
-<p>Mở hộp thoại tạo từ <a href="#page-vulnerabilities">Vulnerabilities</a> hoặc <a href="#page-engagement-details">Chi tiết engagement</a>. Engagement đang hoạt động, tiêu đề tối đa 300 ký tự và mô tả là bắt buộc. Backend kiểm tra quyền, suy ra application từ engagement, cấp <code>vuln_code</code> duy nhất, ghi tác giả và lưu trạng thái <code>draft</code>. Mức độ mặc định là <code>medium</code>. Lưu thành công mở trang chi tiết của bản nháp mới.</p>
+<p>Mở hộp thoại tạo từ <a href="#page-vulnerabilities">Vulnerabilities</a> hoặc <a href="#page-engagement-details">Chi tiết engagement</a>. Engagement đang hoạt động, tiêu đề tối đa 300 ký tự và mô tả là bắt buộc. Backend kiểm tra quyền, suy ra application từ engagement, cấp <code>vuln_code</code> duy nhất, ghi tác giả và lưu trạng thái <code>draft</code>. Mức độ mặc định là <code>medium</code>. CVSS, tài sản bị ảnh hưởng, chi tiết kỹ thuật, PoC, tác động và khuyến nghị nhập được ngay khi tạo, không bắt buộc, theo cùng quy tắc kiểm tra với form sửa (DEC-38). Lưu thành công mở trang chi tiết của bản nháp mới.</p>
 </li>
 <li>
 <p>Người có quyền sửa có thể cập nhật tiêu đề, nội dung Markdown, mức độ, CVSS, danh sách tài sản và engagement liên kết. Admin và Lead đủ quyền có thể lưu các trường này khi báo cáo đã đóng. Biểu mẫu sử dụng các hành động riêng cho trạng thái, Final comment và phân công. Điểm CVSS hợp lệ nằm trong khoảng <code>0.0–10.0</code>. Danh sách tài sản nhập mỗi dòng một mục và lưu dưới dạng mảng JSON. Engagement được chọn trong cùng application. Engagement đã lưu trữ vẫn có thể giữ nếu đang liên kết với báo cáo.</p>

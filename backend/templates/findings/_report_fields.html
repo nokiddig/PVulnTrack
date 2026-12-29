@@ -1,0 +1,24 @@
+{% comment %}
+Report content fields, shared by the create dialog/page and the edit page so both stay the same (DEC-38).
+Context: form; fixed_engagement when creating from an engagement page; upload_url when images can be uploaded.
+{% endcomment %}
+<div class="form-grid">
+  {% include "components/field.html" with field=form.title span=True %}
+  {% if fixed_engagement %}
+    {{ form.engagement }}
+    <div class="field"><span class="field__label">Engagement</span><p class="field__static">{{ fixed_engagement.application.app_code }} · {{ fixed_engagement.name }}</p></div>
+  {% else %}
+    {% include "components/field.html" with field=form.engagement %}
+  {% endif %}
+  {% include "components/field.html" with field=form.severity %}
+  {% include "components/field.html" with field=form.cvss_score %}
+  {% include "components/field.html" with field=form.cvss_vector %}
+  {% include "components/field.html" with field=form.affected_assets span=True %}
+  {% include "components/md_field.html" with field=form.description %}
+  {% include "components/md_field.html" with field=form.technical_details %}
+  {% include "components/md_field.html" with field=form.poc %}
+  {% include "components/md_field.html" with field=form.impact rows=5 %}
+  {% include "components/md_field.html" with field=form.recommendation rows=5 %}
+  {% include "components/field.html" with field=form.tags span=True %}
+  {% include "components/field.html" with field=form.new_tags span=True %}
+</div>

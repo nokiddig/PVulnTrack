@@ -222,7 +222,9 @@
     function load(html) {
       body.innerHTML = html;
       body.querySelectorAll("[data-md]").forEach(setupEditor);
-      const first = body.querySelector("input:not([type=hidden]), select, textarea");
+      // The form is long: after a failed save, jump to the first field with an error instead of the top.
+      const first = body.querySelector(".field--invalid input, .field--invalid select, .field--invalid textarea") ||
+        body.querySelector("input:not([type=hidden]), select, textarea");
       if (first) first.focus();
     }
 

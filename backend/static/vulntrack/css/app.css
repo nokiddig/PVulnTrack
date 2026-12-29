@@ -387,7 +387,7 @@ select { appearance: none; padding-right: 36px; background-image: linear-gradien
 .md-status.is-error { color: var(--danger); }
 
 /* ------------------------------------------------------------------ dialog */
-dialog.dialog { border: 1px solid var(--line); border-radius: var(--r-l); padding: 0; width: min(720px, calc(100vw - 32px));
+dialog.dialog { border: 1px solid var(--line); border-radius: var(--r-l); padding: 0; width: min(960px, calc(100vw - 32px));
   max-height: calc(100vh - 48px); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); }
 dialog.dialog::backdrop { background: var(--backdrop); }
 dialog.dialog[open] { animation: dialog-in .16s var(--ease); }

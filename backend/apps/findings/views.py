@@ -73,6 +73,14 @@ def vulnerability_export(request):
 # Create (dialog with JavaScript, full page without)
 # ---------------------------------------------------------------------------
 
+def _report_arguments(form):
+    """Cleaned report form split into the arguments the create and update services share."""
+    data = dict(form.cleaned_data)
+    tag_ids, new_tags = [t.pk for t in data.pop("tags")], data.pop("new_tags")
+    data["engagement_id"] = data.pop("engagement").pk
+    return data, {"tag_ids": tag_ids, "new_tags": new_tags}
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def vulnerability_create(request, engagement_pk=None):
@@ -99,13 +107,9 @@ def vulnerability_create(request, engagement_pk=None):
     is_dialog = request.headers.get(DIALOG_HEADER) == "1"
 
     if request.method == "POST" and form.is_valid():
-        data = form.cleaned_data
+        data, tags = _report_arguments(form)
         try:
-            vuln = services.create_draft(
-                request.user, engagement_id=data["engagement"].pk, title=data["title"],
-                description=data["description"], severity=data["severity"],
-                tag_ids=[t.pk for t in data["tags"]], new_tags=data["new_tags"],
-            )
+            vuln = services.create_draft(request.user, **data, **tags)
         except BusinessRuleError as exc:
             form.add_error(exc.field, exc.message)
         else:
@@ -231,11 +235,9 @@ def vulnerability_edit(request, pk):
     form = VulnEditForm(request.POST or None, engagements=_edit_engagements(vuln), initial=initial)
     status_code = 200
     if request.method == "POST" and form.is_valid():
-        data = dict(form.cleaned_data)
-        data["engagement_id"] = data.pop("engagement").pk
+        data, tags = _report_arguments(form)
         try:
-            services.update_report(request.user, vuln.pk, revision=data.pop("revision"), data=data,
-                                   tag_ids=[t.pk for t in data.pop("tags")], new_tags=data.pop("new_tags"))
+            services.update_report(request.user, vuln.pk, revision=data.pop("revision"), data=data, **tags)
         except ConflictError as exc:
             form.add_error(None, exc.message)
             status_code = 409
@@ -247,9 +249,10 @@ def vulnerability_edit(request, pk):
     elif request.method == "POST":
         status_code = 422
     inline_images = vuln.attachments.filter(deleted_at__isnull=True, is_inline=True).order_by("-created_at")
+    can_upload = access.can_upload(vuln)
     return render(request, "findings/edit.html", {
-        "form": form, "vuln": vuln, "access": access, "inline_images": inline_images,
-        "can_upload": access.can_upload(vuln),
+        "form": form, "vuln": vuln, "access": access, "inline_images": inline_images, "can_upload": can_upload,
+        "upload_url": reverse("findings:upload", args=[vuln.pk]) if can_upload else "",
     }, status=status_code)
 
 

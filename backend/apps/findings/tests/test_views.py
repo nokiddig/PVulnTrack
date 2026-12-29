@@ -12,7 +12,9 @@ from openpyxl import load_workbook
 
 from apps.attachments.models import Attachment
 from apps.core.tests.factories import World, make_comment, make_vuln
+from apps.engagements.models import Engagement
 from apps.findings import exports, services
+from apps.findings.forms import VulnCreateForm, VulnEditForm
 from apps.findings.models import Tag, Vulnerability, VulnStatus, VulnStatusLog
 
 HOST = {"HTTP_HOST": "localhost"}
@@ -269,6 +271,83 @@ class CreateAndEditViewTests(ViewTestCase):
         response = self.post(reverse("findings:create"), {"title": ""}, HTTP_X_VULNTRACK_DIALOG="1")
         self.assertEqual(response.status_code, 422)
         self.assertIn("html", response.json())
+
+    DETAILS = {
+        "cvss_score": "8.1", "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N",
+        "affected_assets": "GET /invoices/{id}\n\n  https://pay.example.com  ",
+        "technical_details": "Thiếu kiểm tra sở hữu", "poc": "Đổi `invoice_id`",
+        "impact": "Lộ hóa đơn", "recommendation": "Lọc theo merchant",
+    }
+
+    def create_data(self, **extra):
+        return {"engagement": self.w.engagement.pk, "title": "IDOR", "severity": "high", "description": "Mô tả",
+                **extra}
+
+    def test_create_and_edit_forms_have_the_same_report_fields(self):
+        # DEC-38: only the hidden revision (optimistic lock) is specific to editing.
+        create = list(VulnCreateForm(engagements=Engagement.objects.none()).fields)
+        edit = list(VulnEditForm(engagements=Engagement.objects.none()).fields)
+        self.assertEqual(create, [name for name in edit if name != "revision"])
+
+    def test_every_report_field_is_rendered_when_creating_and_editing(self):
+        Tag.objects.create(name="API")  # tags render as checkboxes, so one has to exist
+        self.as_user(self.w.tester)
+        fixed = reverse("engagements:vuln_create", args=[self.w.engagement.pk])
+        pages = {
+            "page": self.get(reverse("findings:create")).content.decode(),
+            "dialog": self.get(reverse("findings:create"), HTTP_X_VULNTRACK_DIALOG="1").json()["html"],
+            "engagement dialog": self.get(fixed, HTTP_X_VULNTRACK_DIALOG="1").json()["html"],
+            "edit": self.get(reverse("findings:edit", args=[self.w.new.pk])).content.decode(),
+        }
+        fields = [f for f in VulnEditForm(engagements=Engagement.objects.none()).fields if f != "revision"]
+        for where, html in pages.items():
+            for name in fields:
+                with self.subTest(where=where, field=name):
+                    self.assertIn(f'name="{name}"', html)
+
+    def test_create_saves_every_report_field(self):
+        self.as_user(self.w.tester)
+        response = self.post(reverse("findings:create"), self.create_data(**self.DETAILS),
+                             HTTP_X_VULNTRACK_DIALOG="1")
+        self.assertEqual(response.status_code, 201)
+        vuln = Vulnerability.objects.get(vuln_code=response.json()["code"])
+        self.assertEqual(vuln.status, VulnStatus.DRAFT)
+        self.assertEqual(str(vuln.cvss_score), "8.1")
+        self.assertEqual(vuln.affected_assets, ["GET /invoices/{id}", "https://pay.example.com"])
+        for field in ("cvss_vector", "technical_details", "poc", "impact", "recommendation"):
+            self.assertEqual(getattr(vuln, field), self.DETAILS[field], field)
+
+    def test_create_with_invalid_details_keeps_input_and_saves_nothing(self):
+        self.as_user(self.w.tester)
+        before = Vulnerability.objects.count()
+        data = self.create_data(**{**self.DETAILS, "cvss_score": "11", "cvss_vector": "AV:N"})
+        response = self.post(reverse("findings:create"), data, HTTP_X_VULNTRACK_DIALOG="1")
+        self.assertEqual(response.status_code, 422)
+        html = response.json()["html"]
+        self.assertIn("Vector CVSS không đúng định dạng", html)
+        self.assertIn(self.DETAILS["impact"], html)
+        self.assertIn(self.DETAILS["recommendation"], html)
+        self.assertEqual(Vulnerability.objects.count(), before)
+
+    def test_create_with_details_checks_the_same_permissions(self):
+        url = reverse("engagements:vuln_create", args=[self.w.engagement.pk])
+        before = Vulnerability.objects.count()
+        for user, status in ((None, 302), (self.w.tester_out, 404), (self.w.maint, 403)):
+            with self.subTest(status=status):
+                if user:
+                    self.as_user(user)
+                self.assertEqual(self.post(url, self.create_data(**self.DETAILS)).status_code, status)
+        self.assertEqual(Vulnerability.objects.count(), before)
+
+    def test_image_upload_is_offered_only_when_editing_an_open_report(self):
+        closed = make_vuln(self.w.engagement, self.w.tester, status=VulnStatus.FIXED)
+        self.as_user(self.w.lead)  # a lead may still edit a closed report but not add files to it
+        for url, offered in ((reverse("findings:edit", args=[self.w.new.pk]), True),
+                             (reverse("findings:edit", args=[closed.pk]), False),
+                             (reverse("findings:create"), False)):
+            with self.subTest(url=url):
+                html = self.get(url).content.decode()
+                self.assertEqual(html.count("data-upload-url="), 5 if offered else 0)  # five Markdown fields
 
     def test_edit_four_cases(self):
         url = reverse("findings:edit", args=[self.w.new.pk])

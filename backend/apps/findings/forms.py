@@ -29,48 +29,19 @@ class TagFieldsMixin(forms.Form):
         return names
 
 
-class VulnCreateForm(TagFieldsMixin):
-    engagement = forms.ModelChoiceField(queryset=None, label="Engagement", empty_label="Chọn engagement")
+class VulnReportForm(TagFieldsMixin):
+    """Report content shared by create and edit, so both always offer the same fields (DEC-38).
+
+    Subclasses declare `engagement`, whose choices and label differ between the two.
+    """
+
     title = forms.CharField(label="Tiêu đề", max_length=300)
     severity = forms.ChoiceField(label="Mức độ", choices=Severity.choices, initial=Severity.MEDIUM)
-    description = forms.CharField(label="Mô tả", widget=forms.Textarea(attrs={"rows": 8}),
-                                  help_text="Markdown. Lưu nháp trước, sau đó chèn ảnh tải lên ở trang Sửa báo cáo.")
-
-    field_order = ["engagement", "title", "severity", "description", "tags", "new_tags"]
-
-    def __init__(self, *args, engagements, fixed_engagement=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["engagement"].queryset = engagements
-        self.fields["engagement"].label_from_instance = lambda e: f"{e.application.app_code} · {e.name}"
-        self.fixed_engagement = fixed_engagement
-        if fixed_engagement is not None:
-            self.fields["engagement"].initial = fixed_engagement.pk
-            self.fields["engagement"].widget = forms.HiddenInput()
-
-    def clean_engagement(self):
-        engagement = self.cleaned_data["engagement"]
-        if self.fixed_engagement is not None and engagement.pk != self.fixed_engagement.pk:
-            raise forms.ValidationError("Hộp thoại từ trang engagement chỉ nhận engagement đang xem.")
-        return engagement
-
-    def clean_description(self):
-        value = self.cleaned_data["description"]
-        if not value.strip():
-            raise forms.ValidationError("Nhập mô tả.")
-        return value
-
-
-class VulnEditForm(TagFieldsMixin):
-    revision = forms.IntegerField(widget=forms.HiddenInput)
-    title = forms.CharField(label="Tiêu đề", max_length=300)
-    engagement = forms.ModelChoiceField(queryset=None, label="Engagement", empty_label=None)
-    severity = forms.ChoiceField(label="Mức độ", choices=Severity.choices)
     cvss_score = forms.DecimalField(label="Điểm CVSS", required=False, min_value=Decimal("0.0"),
                                     max_value=Decimal("10.0"), max_digits=3, decimal_places=1)
-    cvss_vector = forms.CharField(label="CVSS vector", required=False, max_length=150,
-                                  help_text="VD: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H")
+    cvss_vector = forms.CharField(label="CVSS vector", required=False, max_length=150)
     affected_assets = forms.CharField(label="Tài sản bị ảnh hưởng", required=False,
-                                      widget=forms.Textarea(attrs={"rows": 3}), help_text="Mỗi dòng một mục.")
+                                      widget=forms.Textarea(attrs={"rows": 3}))
     description = forms.CharField(label="Mô tả", widget=forms.Textarea(attrs={"rows": 8}))
     technical_details = forms.CharField(label="Chi tiết kỹ thuật", required=False,
                                         widget=forms.Textarea(attrs={"rows": 8}))
@@ -85,9 +56,7 @@ class VulnEditForm(TagFieldsMixin):
     def __init__(self, *args, engagements, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["engagement"].queryset = engagements
-        self.fields["engagement"].label_from_instance = (
-            lambda e: e.name if e.status == "active" else f"{e.name} (đã lưu trữ)"
-        )
+        self.fields["engagement"].label_from_instance = self.engagement_label
 
     def clean_cvss_vector(self):
         value = (self.cleaned_data.get("cvss_vector") or "").strip()
@@ -107,6 +76,36 @@ class VulnEditForm(TagFieldsMixin):
         if not value.strip():
             raise forms.ValidationError("Nhập mô tả.")
         return value
+
+
+class VulnCreateForm(VulnReportForm):
+    engagement = forms.ModelChoiceField(queryset=None, label="Engagement", empty_label="Chọn engagement")
+
+    def __init__(self, *args, fixed_engagement=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fixed_engagement = fixed_engagement
+        if fixed_engagement is not None:
+            self.fields["engagement"].initial = fixed_engagement.pk
+            self.fields["engagement"].widget = forms.HiddenInput()
+
+    @staticmethod
+    def engagement_label(engagement):
+        return f"{engagement.application.app_code} · {engagement.name}"
+
+    def clean_engagement(self):
+        engagement = self.cleaned_data["engagement"]
+        if self.fixed_engagement is not None and engagement.pk != self.fixed_engagement.pk:
+            raise forms.ValidationError("Hộp thoại từ trang engagement chỉ nhận engagement đang xem.")
+        return engagement
+
+
+class VulnEditForm(VulnReportForm):
+    revision = forms.IntegerField(widget=forms.HiddenInput)
+    engagement = forms.ModelChoiceField(queryset=None, label="Engagement", empty_label=None)
+
+    @staticmethod
+    def engagement_label(engagement):
+        return engagement.name if engagement.status == "active" else f"{engagement.name} (đã lưu trữ)"
 
 
 class StatusForm(forms.Form):

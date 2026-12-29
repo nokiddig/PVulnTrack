@@ -75,7 +75,32 @@ def next_vuln_code(application):
             return code
 
 
-def create_draft(actor, *, engagement_id, title, description, severity="medium", tag_ids=(), new_tags=()):
+def _check_image_references(data, own_ids):
+    """Uploaded images in the text must belong to the report itself; `own_ids` are its attachment ids."""
+    for field in CONTENT_FIELDS:
+        if attachment_ids(data.get(field, "")) - own_ids:
+            raise BusinessRuleError("Nội dung tham chiếu ảnh không thuộc báo cáo này hoặc đã bị gỡ.", field=field)
+
+
+def _set_report_fields(vuln, data):
+    """Copy the fields shared by create and edit (DEC-38) onto `vuln` without saving."""
+    vuln.title = data["title"].strip()
+    vuln.severity = data["severity"]
+    vuln.cvss_score = data.get("cvss_score")
+    vuln.cvss_vector = data.get("cvss_vector", "")
+    vuln.affected_assets = data.get("affected_assets", [])
+    for field in CONTENT_FIELDS:
+        setattr(vuln, field, data.get(field, ""))
+
+
+def create_draft(actor, *, engagement_id, title, description, severity="medium", cvss_score=None, cvss_vector="",
+                 affected_assets=(), technical_details="", poc="", impact="", recommendation="",
+                 tag_ids=(), new_tags=()):
+    data = {
+        "title": title, "severity": severity, "cvss_score": cvss_score, "cvss_vector": cvss_vector,
+        "affected_assets": list(affected_assets), "description": description,
+        "technical_details": technical_details, "poc": poc, "impact": impact, "recommendation": recommendation,
+    }
     with transaction.atomic():
         actor = _reload_actor(actor)
         app_id = Engagement.objects.filter(pk=engagement_id).values_list("application_id", flat=True).first()
@@ -90,19 +115,19 @@ def create_draft(actor, *, engagement_id, title, description, severity="medium",
             raise BusinessRuleError("Engagement đã được lưu trữ.", field="engagement")
         if not access.can_create_vulnerability:
             raise PermissionDenied
+        _check_image_references(data, own_ids=set())  # uploads need a saved report, so it owns none yet
         now = timezone.now()
-        vuln = Vulnerability.objects.create(
+        vuln = Vulnerability(
             vuln_code=next_vuln_code(application),
             application=application,
             engagement=engagement,
-            title=title.strip(),
-            description=description,
-            severity=severity,
             status=VulnStatus.DRAFT,
             created_by=actor,
             created_at=now,
             updated_at=now,
         )
+        _set_report_fields(vuln, data)
+        vuln.save()
         vuln.tags.set(resolve_tags(tag_ids, new_tags))
         VulnStatusLog.objects.create(
             vulnerability=vuln, changed_by=actor, old_status=None, new_status=VulnStatus.DRAFT, changed_at=now
@@ -131,22 +156,9 @@ def update_report(actor, vuln_id, *, revision, data, tag_ids=(), new_tags=()):
                 raise BusinessRuleError("Không thể chuyển sang engagement đã lưu trữ.", field="engagement")
             vuln.engagement = engagement
 
-        referenced = attachment_ids(*(data.get(f, "") for f in CONTENT_FIELDS))
-        if referenced:
-            own = {str(i) for i in vuln.attachments.filter(deleted_at__isnull=True).values_list("id", flat=True)}
-            foreign = referenced - own
-            if foreign:
-                raise BusinessRuleError(
-                    "Nội dung tham chiếu ảnh không thuộc báo cáo này hoặc đã bị gỡ.", field="description"
-                )
-
-        vuln.title = data["title"].strip()
-        vuln.severity = data["severity"]
-        vuln.cvss_score = data.get("cvss_score")
-        vuln.cvss_vector = data.get("cvss_vector", "")
-        vuln.affected_assets = data.get("affected_assets", [])
-        for field in CONTENT_FIELDS:
-            setattr(vuln, field, data.get(field, ""))
+        own = vuln.attachments.filter(deleted_at__isnull=True).values_list("id", flat=True)
+        _check_image_references(data, own_ids={str(i) for i in own})
+        _set_report_fields(vuln, data)
         _touch(vuln)
         vuln.save()
         vuln.tags.set(resolve_tags(tag_ids, new_tags))
